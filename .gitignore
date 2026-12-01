@@ -1,0 +1,12 @@
+# Dependencies (recreated by "npm install")
+node_modules/
+
+# Secrets — NEVER commit these
+.env
+
+# Build output (created later by Vite)
+dist/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
