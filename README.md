@@ -10,7 +10,8 @@ no phone calls asking "is it ready?".
 **Stack:** MongoDB · Express 5 · React · Node.js · deployed on Vercel, Render and MongoDB Atlas
 
 > 🚧 Work in progress. Done so far: **authentication**, **job intake** with customer lookup, the **repair workflow**
-> (state machine + timeline), and **public tracking links** for customers.
+> (state machine + timeline), **public tracking links** for customers, and **staff & roles** (technician accounts,
+> job assignment, technicians move only their own jobs).
 
 ## Run locally
 
@@ -42,10 +43,16 @@ The web app proxies `/api` requests to the API, so both run as one site in devel
 | POST | `/api/auth/login` | Public | Log in (sets an httpOnly session cookie) |
 | POST | `/api/auth/logout` | Anyone | Log out |
 | GET | `/api/auth/me` | Logged in | Current user and shop |
+| POST | `/api/auth/password` | Logged in | Change your password (other sessions are logged out) |
+| GET | `/api/staff` | Owner | The shop's staff |
+| POST | `/api/staff` | Owner | Add a technician with a temporary password |
+| PATCH | `/api/staff/:id` | Owner | Deactivate or reactivate a technician |
+| POST | `/api/staff/:id/reset-password` | Owner | Set a new temporary password |
 | POST | `/api/jobs` | Logged in | Log a job (finds or creates the customer by phone) |
 | GET | `/api/jobs?view=active&page=N` | Logged in | The shop's jobs, newest first, 20 per page (`view`: `active`, `ready` or `closed`; omit for all) |
 | GET | `/api/jobs/:id` | Logged in | One job with its customer, timeline and allowed next steps |
 | GET | `/api/track/:token` | Public | Customer tracking page data (status, dates, shop contact) |
-| PATCH | `/api/jobs/:id/status` | Logged in | Move a job to its next status (with an optional note) |
+| PATCH | `/api/jobs/:id/status` | Owner or assigned technician | Move a job to its next status (with an optional note) |
+| PATCH | `/api/jobs/:id/assignee` | Owner, or technician claiming an unassigned job | Assign or unassign a job |
 | GET | `/api/customers/lookup?phone=` | Logged in | Find a customer by phone |
 | GET | `/api/customers/:id` | Logged in | A customer and their jobs |

@@ -27,7 +27,10 @@ export function JobList({ jobs, showCustomer = true }) {
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <StatusBadge status={job.status} />
-              <span className="text-xs text-ink-500">{formatDate(job.createdAt)}</span>
+              <span className="text-xs text-ink-500">
+                {job.assignedTo ? `${job.assignedTo.name} · ` : ''}
+                {formatDate(job.createdAt)}
+              </span>
             </div>
           </Link>
         </li>

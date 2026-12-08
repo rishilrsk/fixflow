@@ -71,12 +71,17 @@ export default function DashboardPage() {
               <dd className="mt-0.5">{shop?.phone || 'Not added yet'}</dd>
             </div>
             <div>
-              <dt className="text-ink-300">Owner</dt>
+              <dt className="text-ink-300">{user?.role === 'owner' ? 'Owner' : 'Technician'}</dt>
               <dd className="mt-0.5">{user?.name}</dd>
             </div>
             <div>
               <dt className="text-ink-300">Login email</dt>
               <dd className="mt-0.5 break-all">{user?.email}</dd>
+            </div>
+            <div>
+              <Link to="/change-password" className="font-semibold text-brand-400 underline-offset-4 hover:underline">
+                Change password
+              </Link>
             </div>
           </dl>
         </section>

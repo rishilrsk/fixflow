@@ -22,3 +22,8 @@ export async function meRequest() {
   const { data } = await api.get('/auth/me');
   return data; // { user, shop }
 }
+
+export async function changePasswordRequest(passwords) {
+  const { data } = await api.post('/auth/password', passwords);
+  return data.user; // mustChangePassword is now false
+}

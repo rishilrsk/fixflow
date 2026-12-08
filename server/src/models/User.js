@@ -28,6 +28,14 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
 
     lastLoginAt: { type: Date },
+
+    // true for a technician whose password was set by the owner (new account or
+    // reset): they must choose their own before using the app (D-128).
+    mustChangePassword: { type: Boolean, default: false },
+
+    // When the password last changed. Login tokens issued BEFORE this moment are
+    // refused, so changing/resetting a password logs out old sessions (D-129).
+    passwordChangedAt: { type: Date },
   },
   {
     timestamps: true,
@@ -35,6 +43,7 @@ const userSchema = new mongoose.Schema(
       // Second safety net: even if passwordHash was selected, it never leaves the API.
       transform(doc, ret) {
         delete ret.passwordHash;
+        delete ret.passwordChangedAt;
         delete ret.__v;
         return ret;
       },

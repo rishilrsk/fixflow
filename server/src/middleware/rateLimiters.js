@@ -36,3 +36,13 @@ export const trackingLimiter = rateLimit({
   limit: 100,
   message: { message: 'Too many requests. Please wait a few minutes and try again.' },
 });
+
+// Changing a password requires the current one. Without a limit, someone holding
+// an unlocked phone with a logged-in session could guess it endlessly.
+export const passwordLimiter = rateLimit({
+  ...common,
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: { message: 'Too many attempts. Please try again in 15 minutes.' },
+});

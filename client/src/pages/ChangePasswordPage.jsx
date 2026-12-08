@@ -1,0 +1,124 @@
+// ChangePasswordPage: /change-password
+//
+// Two ways to arrive here:
+//   - FORCED: a technician logging in with the temporary password the owner set
+//     (ProtectedRoute sends them here and nowhere else until they're done).
+//   - CHOSEN: anyone, from the "Change password" link on the dashboard.
+
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+
+import { useAuth } from '../hooks/useAuth.js';
+import { changePasswordRequest } from '../api/auth.js';
+import { toApiError } from '../api/client.js';
+import { hasErrors, validateChangePassword } from '../utils/validators.js';
+import { TextField } from '../components/ui/TextField.jsx';
+import { Button } from '../components/ui/Button.jsx';
+import { Alert } from '../components/ui/Alert.jsx';
+
+export default function ChangePasswordPage() {
+  const { user, updateUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const forced = user.mustChangePassword;
+
+  const [values, setValues] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setValues((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const errors = validateChangePassword(values);
+    if (hasErrors(errors)) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError('');
+    try {
+      // confirmPassword is only a typing check; the server doesn't need it.
+      const updated = await changePasswordRequest({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      });
+      updateUser(updated); // mustChangePassword is now false → the app opens up
+      navigate('/', { replace: true });
+    } catch (error) {
+      const apiError = toApiError(error);
+      // "Current password is incorrect" belongs under that field.
+      const wrongCurrent = apiError.status === 400 && !hasErrors(apiError.fieldErrors);
+      setFieldErrors(wrongCurrent ? { currentPassword: apiError.message } : apiError.fieldErrors);
+      setFormError(wrongCurrent ? '' : apiError.message);
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      {!forced && (
+        <Link to="/" className="mb-6 text-sm font-medium text-ink-500 hover:text-ink-900">
+          ← Dashboard
+        </Link>
+      )}
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {forced ? `Welcome, ${user.name.split(' ')[0]}` : 'Change your password'}
+      </h1>
+      <p className="mt-2 text-sm text-ink-500">
+        {forced
+          ? 'Your account was set up with a temporary password. Choose your own to continue; only you will know it.'
+          : "You'll stay logged in here. Any other device using your account will be logged out."}
+      </p>
+
+      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+        <Alert>{formError}</Alert>
+
+        <TextField
+          label={forced ? 'Temporary password' : 'Current password'}
+          name="currentPassword"
+          type="password"
+          autoComplete="current-password"
+          value={values.currentPassword}
+          onChange={handleChange}
+          error={fieldErrors.currentPassword}
+          autoFocus
+        />
+        <TextField
+          label="New password"
+          name="newPassword"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 8 characters"
+          value={values.newPassword}
+          onChange={handleChange}
+          error={fieldErrors.newPassword}
+        />
+        <TextField
+          label="Type the new password again"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          value={values.confirmPassword}
+          onChange={handleChange}
+          error={fieldErrors.confirmPassword}
+        />
+
+        <Button type="submit" loading={submitting} className="w-full">
+          {submitting ? 'Saving…' : 'Save new password'}
+        </Button>
+      </form>
+
+      {forced && (
+        <Button variant="ghost" onClick={logout} className="mt-6 self-center">
+          Log out
+        </Button>
+      )}
+    </>
+  );
+}

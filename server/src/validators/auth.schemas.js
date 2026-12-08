@@ -19,14 +19,14 @@ function text(label) {
   });
 }
 
-const email = text('Email')
+export const email = text('Email')
   .trim()
   .toLowerCase()
   .pipe(z.email({ error: 'Enter a valid email address' }).max(254));
 
 // bcrypt only uses the first 72 BYTES of a password. Anything after that is ignored,
 // so we refuse longer passwords instead of silently truncating them.
-const newPassword = text('Password')
+export const newPassword = text('Password')
   .min(8, { error: 'Password must be at least 8 characters' })
   .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, {
     error: 'Password is too long (maximum 72 bytes)',
@@ -56,3 +56,15 @@ export const loginSchema = z.object({
     .min(1, { error: 'Password is required' })
     .max(200, { error: 'Password is too long' }),
 });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: text('Current password')
+      .min(1, { error: 'Current password is required' })
+      .max(200, { error: 'Password is too long' }),
+    newPassword,
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    error: 'Choose a password different from the current one',
+    path: ['newPassword'],
+  });

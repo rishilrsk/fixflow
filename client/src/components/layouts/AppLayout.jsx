@@ -22,7 +22,7 @@ export function AppLayout() {
       <header className="border-b border-ink-200 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
           <Link to="/" aria-label="FixFlow home">
-            <Logo />
+            <Logo compact />
           </Link>
 
           <span className="hidden h-6 w-px bg-ink-200 sm:block" aria-hidden="true" />
@@ -33,6 +33,7 @@ export function AppLayout() {
               Dashboard
             </HeaderLink>
             <HeaderLink to="/jobs">Jobs</HeaderLink>
+            {user?.role === 'owner' && <HeaderLink to="/staff">Staff</HeaderLink>}
           </nav>
 
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
@@ -61,7 +62,7 @@ function HeaderLink(props) {
   return (
     <NavLink
       className={({ isActive }) =>
-        `rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-ink-100 text-ink-900' : 'text-ink-500 hover:text-ink-900'}`
+        `rounded-lg px-2 py-2 text-sm font-medium sm:px-3 ${isActive ? 'bg-ink-100 text-ink-900' : 'text-ink-500 hover:text-ink-900'}`
       }
       {...props}
     />

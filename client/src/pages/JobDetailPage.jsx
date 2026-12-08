@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/jobs/StatusBadge.jsx';
 import { StatusActions } from '../components/jobs/StatusActions.jsx';
 import { StatusTimeline } from '../components/jobs/StatusTimeline.jsx';
 import { TrackingLinkCard } from '../components/jobs/TrackingLinkCard.jsx';
+import { AssigneeCard } from '../components/jobs/AssigneeCard.jsx';
 import { PageError, PageLoading } from '../components/ui/PageStatus.jsx';
 import { deviceName, formatDateTime } from '../utils/format.js';
 
@@ -17,7 +18,7 @@ export default function JobDetailPage() {
 
   if (error) return <PageError error={error} notFoundText="This job" />;
   if (!data) return <PageLoading />;
-  const { job, nextStatuses } = data;
+  const { job, nextStatuses, canChangeStatus } = data;
 
   return (
     <div className="space-y-6">
@@ -34,10 +35,16 @@ export default function JobDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
-          {/* After a change the server sends back { job, nextStatuses }; setData shows
+          {/* After a change the server sends back { job, nextStatuses, canChangeStatus }; setData shows
               it at once, with no second request. key={job.status} gives the card a
               fresh start (empty note, no old error) whenever the status changes. */}
-          <StatusActions key={job.status} job={job} nextStatuses={nextStatuses} onChanged={setData} />
+          <StatusActions
+            key={job.status}
+            job={job}
+            nextStatuses={nextStatuses}
+            canChangeStatus={canChangeStatus}
+            onChanged={setData}
+          />
 
           <section className="space-y-6 rounded-xl bg-white p-6 ring-1 ring-ink-200">
             <div>
@@ -69,6 +76,8 @@ export default function JobDetailPage() {
         </div>
 
         <div className="min-w-0 space-y-6">
+          <AssigneeCard job={job} onChanged={setData} />
+
           <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Customer</h2>
             <p className="mt-1 font-semibold">{job.customer.name}</p>

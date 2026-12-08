@@ -13,7 +13,7 @@ import { TextField } from '../ui/TextField.jsx';
 import { Button } from '../ui/Button.jsx';
 import { Alert } from '../ui/Alert.jsx';
 
-export function StatusActions({ job, nextStatuses, onChanged }) {
+export function StatusActions({ job, nextStatuses, canChangeStatus, onChanged }) {
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState('');
   const [formError, setFormError] = useState(null); // { message, stale }
@@ -24,6 +24,21 @@ export function StatusActions({ job, nextStatuses, onChanged }) {
       <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
         <h2 className="font-semibold">This job is closed</h2>
         <p className="mt-1 text-sm text-ink-500">It's {statusLabel(job.status).toLowerCase()}; no further steps.</p>
+      </section>
+    );
+  }
+
+  // Technicians move only the jobs assigned to them (D-132). The server says
+  // whether THIS user may, so we explain instead of showing buttons that would fail.
+  if (!canChangeStatus) {
+    return (
+      <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
+        <h2 className="font-semibold">Next step</h2>
+        <p className="mt-1 text-sm text-ink-500">
+          {job.assignedTo
+            ? `Only ${job.assignedTo.name} (assigned) or the owner can move this job forward.`
+            : 'Assign this job to yourself to start working on it.'}
+        </p>
       </section>
     );
   }
@@ -48,8 +63,9 @@ export function StatusActions({ job, nextStatuses, onChanged }) {
       const apiError = toApiError(error);
       setNoteError(apiError.fieldErrors.note ?? '');
       // 409 = Conflict. This page only offers allowed moves, so a 409 means the
-      // job changed since the page loaded (a colleague moved it).
-      const stale = apiError.status === 409;
+      // job changed since the page loaded (a colleague moved it). 403 = it was
+      // reassigned meanwhile. Either way, a refresh shows the truth.
+      const stale = apiError.status === 409 || apiError.status === 403;
       setFormError({
         message: stale ? 'This job was updated by someone else since you opened it.' : apiError.message,
         stale,

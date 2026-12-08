@@ -1,6 +1,5 @@
 // Job: one device brought in for repair. The heart of FixFlow.
-// Estimate, photos, parts, assignment and the tracking link are added by the
-// phases that build them.
+// Estimate, photos and parts are added by the phases that build them.
 
 import mongoose from 'mongoose';
 import { JOB_STATUSES } from '../workflow/jobStatus.js';
@@ -56,6 +55,10 @@ const jobSchema = new mongoose.Schema(
     // the _id: ObjectIds are partly predictable (D-017). Set by createJob;
     // jobs created before Phase 5 have none.
     trackingToken: { type: String },
+
+    // The technician (or owner) working on this job. null = unassigned, which is
+    // what "Assign to me" looks for. Changed only through assignJob() (D-131).
+    assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   {
     timestamps: true,

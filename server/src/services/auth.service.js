@@ -87,3 +87,21 @@ export async function getCurrentUser(userId) {
   const shop = await Shop.findById(user.shopId);
   return { user, shop };
 }
+
+/**
+ * A logged-in user changes their own password (also how a technician replaces
+ * the owner-given temporary one).
+ */
+export async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) {
+    // 400, not 401: they ARE logged in; the 401 handler in React would log them out.
+    throw new AppError('Current password is incorrect', 400);
+  }
+
+  user.passwordHash = await hashPassword(newPassword);
+  user.mustChangePassword = false;
+  user.passwordChangedAt = new Date(); // every OTHER session of this user ends (D-129)
+  await user.save();
+  return user;
+}

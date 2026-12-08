@@ -18,3 +18,9 @@ export async function changeStatusRequest(jobId, status, note) {
   const { data } = await api.patch(`/jobs/${jobId}/status`, { status, note });
   return data; // { job, nextStatuses }
 }
+
+// userId = a staff member's id, or null to unassign.
+export async function assignJobRequest(jobId, userId) {
+  const { data } = await api.patch(`/jobs/${jobId}/assignee`, { userId });
+  return data; // { job, nextStatuses, canChangeStatus }
+}

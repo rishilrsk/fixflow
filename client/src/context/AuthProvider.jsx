@@ -85,11 +85,15 @@ export function AuthProvider({ children }) {
     }
   }, [signOutLocally]);
 
+  // After a password change the server sends the updated user
+  // (mustChangePassword: false). The shop doesn't change.
+  const updateUser = useCallback((nextUser) => setUser(nextUser), []);
+
   // useMemo: only build a new object when something actually changed, so
   // components using the context don't re-render for no reason.
   const value = useMemo(
-    () => ({ status, user, shop, login, register, logout }),
-    [status, user, shop, login, register, logout]
+    () => ({ status, user, shop, login, register, logout, updateUser }),
+    [status, user, shop, login, register, logout, updateUser]
   );
 
   // React 19: a context object can be rendered directly as its provider.

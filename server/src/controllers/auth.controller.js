@@ -30,6 +30,15 @@ export function logout(req, res) {
   res.status(200).json({ message: 'Logged out' });
 }
 
+// POST /api/auth/password   body: { currentPassword, newPassword }
+export async function changePassword(req, res) {
+  const user = await authService.changePassword(req.user.id, req.body);
+  // The change invalidated every older token, including this browser's.
+  // A fresh cookie keeps THIS session logged in.
+  setAuthCookie(res, signToken(user.id));
+  res.status(200).json({ user });
+}
+
 // GET /api/auth/me  (requireAuth runs first, so req.user is trusted)
 export async function me(req, res) {
   const { user, shop } = await authService.getCurrentUser(req.user.id);

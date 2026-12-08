@@ -37,6 +37,35 @@ export function validateRegister({ shopName, ownerName, email, password }) {
 
 export const hasErrors = (errors) => Object.keys(errors).length > 0;
 
+// Same rule as a new account's password (server: newPassword in auth.schemas.js).
+export function checkNewPassword(password) {
+  if (password.length < 8) return 'Password must be at least 8 characters';
+  if (new TextEncoder().encode(password).length > 72) return 'Password is too long (maximum 72 bytes)';
+  return null;
+}
+
+export function validateChangePassword({ currentPassword, newPassword, confirmPassword }) {
+  const errors = {};
+  if (!currentPassword) errors.currentPassword = 'Enter your current password';
+  const passwordError = checkNewPassword(newPassword);
+  if (passwordError) errors.newPassword = passwordError;
+  else if (newPassword === currentPassword) errors.newPassword = 'Choose a password different from the current one';
+  if (confirmPassword !== newPassword) errors.confirmPassword = "The passwords don't match";
+  return errors;
+}
+
+// Mirrors server/src/validators/staff.schemas.js
+export function validateNewStaff({ name, email, temporaryPassword }) {
+  const errors = {};
+  if (name.trim().length < 2) errors.name = 'Name must be at least 2 characters';
+  else if (name.trim().length > 100) errors.name = 'Name must be at most 100 characters';
+  const emailError = checkEmail(email);
+  if (emailError) errors.email = emailError;
+  const passwordError = checkNewPassword(temporaryPassword);
+  if (passwordError) errors.temporaryPassword = passwordError;
+  return errors;
+}
+
 // ── Job intake (mirrors server/src/validators/job.schemas.js) ────────
 
 // "98765 43210", "(98765)-43210" → "9876543210": the same cleanup the server does.

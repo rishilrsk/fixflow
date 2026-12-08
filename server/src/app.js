@@ -15,6 +15,7 @@ import authRoutes from './routes/auth.routes.js';
 import customerRoutes from './routes/customer.routes.js';
 import jobRoutes from './routes/job.routes.js';
 import trackingRoutes from './routes/tracking.routes.js';
+import staffRoutes from './routes/staff.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { originGuard } from './middleware/originGuard.js';
@@ -65,6 +66,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/track', trackingRoutes); // public: customers, no login
+app.use('/api/staff', staffRoutes); // owner only
 
 // ── 5. Nothing matched → 404, then the central error handler (always LAST) ──
 app.use(notFound);

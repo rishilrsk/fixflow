@@ -4,16 +4,18 @@ import { randomBytes } from 'node:crypto';
 
 import { Job } from '../models/Job.js';
 import { Shop } from '../models/Shop.js';
+import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { findOrCreateCustomer } from './customer.service.js';
 import { STATUS_GROUPS, canTransition } from '../workflow/jobStatus.js';
 
 export const PAGE_SIZE = 20;
 
-// What every single-job response fills in: the customer, and the NAME of whoever
-// made each status change (the timeline shows "by Ravi Kumar").
+// What every single-job response fills in: the customer, who it's assigned to,
+// and the NAME of whoever made each status change (the timeline shows "by Ravi Kumar").
 const JOB_DETAILS = [
   { path: 'customer', select: 'name phone' },
+  { path: 'assignedTo', select: 'name' },
   { path: 'statusHistory.changedBy', select: 'name' },
 ];
 
@@ -76,7 +78,8 @@ export async function listJobs(shopId, page, view) {
       .limit(PAGE_SIZE)
       // POPULATE: replace each job's customer id with { _id, name, phone }.
       // Mongoose runs ONE extra query for all customers on the page, not one per job.
-      .populate('customer', 'name phone'),
+      .populate('customer', 'name phone')
+      .populate('assignedTo', 'name'),
     Job.countDocuments(filter),
   ]);
 
@@ -96,11 +99,17 @@ export async function getJob(shopId, jobId) {
 
 /**
  * Move a job to its next status, enforcing the state machine (D-004, T-10).
+ * user = req.user. Owners may move any job; technicians only jobs assigned to them (D-132).
  */
-export async function changeStatus(shopId, jobId, userId, { status, note }) {
+export async function changeStatus(shopId, jobId, user, { status, note }) {
   // 1. Read the current status (scoped by shop, as always).
-  const current = await Job.findOne({ _id: jobId, shopId }).select('status');
+  const current = await Job.findOne({ _id: jobId, shopId }).select('status assignedTo');
   if (!current) throw new AppError('Job not found', 404);
+
+  const isTechnician = user.role === 'technician';
+  if (isTechnician && String(current.assignedTo) !== user.id) {
+    throw new AppError('Only the technician assigned to this job can change its status', 403);
+  }
 
   // 2. Is this move allowed from where the job is now?
   if (!canTransition(current.status, status)) {
@@ -112,11 +121,16 @@ export async function changeStatus(shopId, jobId, userId, { status, note }) {
   //    `status: current.status` in the filter makes check-and-save one atomic
   //    step in MongoDB: if the status moved meanwhile, nothing matches and
   //    nothing is written. ("Optimistic concurrency", D-097.)
+  //    For a technician the filter ALSO says "still assigned to me", so a job
+  //    the owner reassigned a moment ago can't be moved by its old technician.
+  const filter = { _id: jobId, shopId, status: current.status };
+  if (isTechnician) filter.assignedTo = user.id;
+
   const job = await Job.findOneAndUpdate(
-    { _id: jobId, shopId, status: current.status },
+    filter,
     {
       $set: { status },
-      $push: { statusHistory: { status, note, changedBy: userId, at: new Date() } },
+      $push: { statusHistory: { status, note, changedBy: user.id, at: new Date() } },
     },
     { returnDocument: 'after', runValidators: true }
   ).populate(JOB_DETAILS);
@@ -124,5 +138,45 @@ export async function changeStatus(shopId, jobId, userId, { status, note }) {
   if (!job) {
     throw new AppError('Someone else just updated this job. Refresh to see its latest status.', 409);
   }
+  return job;
+}
+
+/**
+ * Assign a job, unassign it (userId = null), or claim it ("Assign to me").
+ * user = req.user (D-131):
+ *   owner      → any ACTIVE member of their own shop, or nobody;
+ *   technician → only themselves, and only if the job is unassigned.
+ */
+export async function assignJob(shopId, jobId, user, userId) {
+  if (user.role === 'technician') {
+    if (userId !== user.id) {
+      throw new AppError('You can only assign unassigned jobs to yourself', 403);
+    }
+    // ATOMIC claim: "set me as assignee, but only if nobody (or already me) is".
+    // Two technicians pressing "Assign to me" at the same moment: MongoDB lets
+    // exactly one of the two updates match; the other gets null → 409.
+    const job = await Job.findOneAndUpdate(
+      { _id: jobId, shopId, assignedTo: { $in: [null, user.id] } },
+      { $set: { assignedTo: user.id } },
+      { returnDocument: 'after' }
+    ).populate(JOB_DETAILS);
+    if (job) return job;
+
+    if (!(await Job.exists({ _id: jobId, shopId }))) throw new AppError('Job not found', 404);
+    throw new AppError('This job is already assigned to someone else', 409);
+  }
+
+  // Owner. The id came from the request, so check it's really an active member
+  // of THIS shop; never trust an id just because it looks valid (T-08).
+  if (userId !== null && !(await User.exists({ _id: userId, shopId, isActive: true }))) {
+    throw new AppError('Choose an active member of your staff', 400);
+  }
+
+  const job = await Job.findOneAndUpdate(
+    { _id: jobId, shopId },
+    { $set: { assignedTo: userId } },
+    { returnDocument: 'after' }
+  ).populate(JOB_DETAILS);
+  if (!job) throw new AppError('Job not found', 404);
   return job;
 }

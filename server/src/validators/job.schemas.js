@@ -64,3 +64,12 @@ export const changeStatusSchema = z
     error: 'Please give a reason',
     path: ['note'], // shown under the note box
   });
+
+// PATCH /api/jobs/:id/assignee  { userId: "<24 hex>" } or { userId: null } to unassign.
+// Checking the FORMAT here gives a clean 400 instead of a database cast error.
+export const assignSchema = z.object({
+  userId: z
+    .string({ error: 'Choose a staff member' })
+    .regex(/^[a-f\d]{24}$/i, { error: 'Choose a staff member' })
+    .nullable(),
+});

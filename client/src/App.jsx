@@ -4,8 +4,9 @@
 // its children: it runs first and renders them through <Outlet />.
 //
 //   /login, /register  → GuestRoute → AuthLayout → page
-//   /, /jobs, /jobs/new, /jobs/:id, /customers/:id
+//   /, /jobs, /jobs/new, /jobs/:id, /customers/:id, /staff
 //                      → ProtectedRoute → AppLayout → page
+//   /change-password   → ProtectedRoute → AuthLayout → page
 //   anything else      → NotFoundPage
 
 import { Route, Routes } from 'react-router';
@@ -24,6 +25,8 @@ import JobDetailPage from './pages/JobDetailPage.jsx';
 import CustomerPage from './pages/CustomerPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import TrackingPage from './pages/TrackingPage.jsx';
+import StaffPage from './pages/StaffPage.jsx';
+import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
 
 export default function App() {
   return (
@@ -46,6 +49,12 @@ export default function App() {
           <Route path="/jobs/new" element={<NewJobPage />} />
           <Route path="/jobs/:id" element={<JobDetailPage />} />
           <Route path="/customers/:id" element={<CustomerPage />} />
+          <Route path="/staff" element={<StaffPage />} />
+        </Route>
+        {/* The simple centred layout: a technician on a temporary password can't
+            use the app's menu yet (every other request is refused until they change it). */}
+        <Route element={<AuthLayout />}>
+          <Route path="/change-password" element={<ChangePasswordPage />} />
         </Route>
       </Route>
 

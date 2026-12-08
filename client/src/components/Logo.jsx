@@ -1,14 +1,15 @@
 // Logo: the wrench mark + "FixFlow" wordmark.
 // `tone` lets the same component sit on light or dark backgrounds.
+// `compact` hides the wordmark on phone-sized screens (the app header needs the room).
 
-export function Logo({ tone = 'dark', className = '' }) {
+export function Logo({ tone = 'dark', compact = false, className = '' }) {
   const text = tone === 'light' ? 'text-white' : 'text-ink-900';
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <span className="grid size-8 place-items-center rounded-lg bg-ink-900 ring-1 ring-white/10">
         <WrenchIcon className="size-5 text-brand-500" />
       </span>
-      <span className={`text-lg font-semibold tracking-tight ${text}`}>
+      <span className={`text-lg font-semibold tracking-tight ${text} ${compact ? 'hidden sm:inline' : ''}`}>
         Fix<span className="text-brand-500">Flow</span>
       </span>
     </span>
