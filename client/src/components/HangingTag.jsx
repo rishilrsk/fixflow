@@ -4,9 +4,47 @@
 // customer's tracking page (THEIR job, matching the paper slip they were given).
 //
 // The tag shape and its real hole are the `hanging-tag` class in index.css.
+//
+// Landing page extras:
+//   entrance="hang"  the tag drops onto its hook first (instead of only swinging)
+//   delay            milliseconds to wait before it appears (tags arrive one by one)
+//   interactive      pointing at or tapping the tag makes it swing again
 
-export function HangingTag({ topLine, number, title, subtitle, badge, size = 'md', className = '' }) {
+import { useRef } from 'react';
+
+// One push: rotate away and settle back to where the first swing left it (2deg).
+const NUDGE = [
+  { transform: 'rotate(2deg)' },
+  { transform: 'rotate(11deg)' },
+  { transform: 'rotate(-6deg)' },
+  { transform: 'rotate(4deg)' },
+  { transform: 'rotate(2deg)' },
+];
+
+export function HangingTag({
+  topLine,
+  number,
+  title,
+  subtitle,
+  badge,
+  size = 'md',
+  entrance = 'swing',
+  delay = 0,
+  interactive = false,
+  className = '',
+}) {
   const big = size === 'lg';
+  const swingRef = useRef(null);
+
+  // The Web Animations API (element.animate) plays an animation from JavaScript,
+  // so the same tag can swing again every time, without re-rendering anything.
+  function nudge() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const el = swingRef.current;
+    if (!interactive || reduced || !el || el.getAnimations().some((a) => a.id === 'nudge')) return;
+    el.animate(NUDGE, { duration: 1100, easing: 'ease-out', id: 'nudge' });
+  }
+
   return (
     <div className={`relative shrink-0 pt-10 ${className}`}>
       <span
@@ -14,7 +52,15 @@ export function HangingTag({ topLine, number, title, subtitle, badge, size = 'md
         className="absolute top-0 left-1/2 z-10 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-300 ring-4 ring-ink-700"
       />
       {/* tag + string swing together, turning around the peg (2.5rem above the tag) */}
-      <div className="relative origin-[50%_-2.5rem] animate-swing">
+      <div
+        ref={swingRef}
+        onPointerEnter={nudge}
+        onClick={nudge}
+        className={`relative origin-[50%_-2.5rem] ${entrance === 'hang' ? 'animate-hang' : 'animate-swing'} ${
+          interactive ? 'cursor-grab' : ''
+        }`}
+        style={delay ? { animationDelay: `${delay}ms` } : undefined}
+      >
         {/* the string, from the peg down to the hole (1.6rem into the tag) */}
         <span aria-hidden="true" className="absolute -top-10 left-1/2 h-[4.1rem] w-0.5 -translate-x-1/2 bg-ink-200" />
         <div

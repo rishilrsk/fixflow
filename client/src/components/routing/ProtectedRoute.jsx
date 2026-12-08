@@ -2,6 +2,7 @@
 //
 //   loading  → show a spinner (we don't know yet, so don't guess)
 //   guest    → send them to /login, remembering where they wanted to go
+//   "/" for a visitor → the landing page instead (see below)
 //   temporary password → only /change-password (D-128)
 //   logged in → render the child route through <Outlet />
 //
@@ -12,10 +13,17 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../hooks/useAuth.js';
 import { FullPageSpinner } from '../ui/Spinner.jsx';
+import LandingPage from '../../pages/LandingPage.jsx';
 
 export function ProtectedRoute() {
   const { status, user } = useAuth();
   const location = useLocation();
+
+  // The home address "/" is the first page anyone sees. A visitor who isn't
+  // logged in gets the landing page there (what FixFlow is), not a login form.
+  // While the session check is still running we show it too, instead of a
+  // spinner: a logged-in user just sees it for a moment before the dashboard.
+  if (location.pathname === '/' && status !== 'authenticated') return <LandingPage />;
 
   if (status === 'loading') return <FullPageSpinner label="Checking your session…" />;
 

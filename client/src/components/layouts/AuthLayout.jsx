@@ -9,9 +9,10 @@
 // whichever page it is showing (read there with useOutletContext()).
 
 import { useState } from 'react';
-import { Outlet } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import { Logo } from '../Logo.jsx';
 import { HangingTag } from '../HangingTag.jsx';
+import { Torch } from '../Torch.jsx';
 
 const STEPS = [
   { title: 'Log the repair', text: 'When a device comes in, note the customer, the device and the fault.' },
@@ -24,8 +25,9 @@ export function AuthLayout() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="pegboard relative flex flex-col overflow-hidden px-6 pt-6 pb-8 text-white sm:px-10 lg:p-12">
-        <Logo tone="light" />
+      <aside className="pegboard relative isolate flex flex-col overflow-hidden px-6 pt-6 pb-8 text-white sm:px-10 lg:p-12">
+        <Torch />
+        <Link to="/" aria-label="FixFlow home"><Logo tone="light" /></Link>
 
         <div className="mt-8 flex items-start gap-6 lg:mt-12 lg:flex-col lg:items-center lg:gap-14">
           {/* An EXAMPLE job, so aria-hidden: screen readers skip it. */}
