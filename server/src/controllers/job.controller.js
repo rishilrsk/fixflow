@@ -3,13 +3,16 @@
 import * as jobService from '../services/job.service.js';
 import { nextStatuses } from '../workflow/jobStatus.js';
 
-// A single job always travels with the buttons it may show next, and whether
-// THIS user may press them, so the React app never needs its own copy of the
-// rules. (The server still checks on every change; this only shapes the screen.)
+// A single job always travels with the buttons it may show next, whether THIS
+// user may press them, and what the customer owes, so the React app never needs
+// its own copy of the rules. (The server still checks on every change.)
 function withNextSteps(job, user) {
-  const assigneeId = job.assignedTo?._id ?? job.assignedTo; // populated or not
-  const canChangeStatus = user.role === 'owner' || String(assigneeId) === user.id;
-  return { job, nextStatuses: nextStatuses(job.status), canChangeStatus };
+  return {
+    job,
+    nextStatuses: nextStatuses(job.status),
+    canChangeStatus: jobService.canWork(user, job),
+    billing: jobService.billing(job),
+  };
 }
 
 // POST /api/jobs   (body already validated and cleaned by validate(createJobSchema))
@@ -36,7 +39,7 @@ export async function getOne(req, res) {
   res.status(200).json(withNextSteps(job, req.user));
 }
 
-// PATCH /api/jobs/:id/status   body: { status, note? }
+// PATCH /api/jobs/:id/status   body: { status, note?, estimate? }
 export async function changeStatus(req, res) {
   const job = await jobService.changeStatus(req.user.shopId, req.params.id, req.user, req.body);
   res.status(200).json(withNextSteps(job, req.user));
@@ -45,5 +48,29 @@ export async function changeStatus(req, res) {
 // PATCH /api/jobs/:id/assignee   body: { userId | null }
 export async function assign(req, res) {
   const job = await jobService.assignJob(req.user.shopId, req.params.id, req.user, req.body.userId);
+  res.status(200).json(withNextSteps(job, req.user));
+}
+
+// POST /api/jobs/:id/parts   body: { partId, quantity }
+export async function addPart(req, res) {
+  const job = await jobService.addPart(req.user.shopId, req.params.id, req.user, req.body);
+  res.status(200).json(withNextSteps(job, req.user));
+}
+
+// DELETE /api/jobs/:id/parts/:entryId
+export async function removePart(req, res) {
+  const job = await jobService.removePart(req.user.shopId, req.params.id, req.user, req.params.entryId);
+  res.status(200).json(withNextSteps(job, req.user));
+}
+
+// POST /api/jobs/:id/payments   body: { amount, method }
+export async function addPayment(req, res) {
+  const job = await jobService.addPayment(req.user.shopId, req.params.id, req.user, req.body);
+  res.status(200).json(withNextSteps(job, req.user));
+}
+
+// DELETE /api/jobs/:id/payments/:paymentId   (owner only)
+export async function deletePayment(req, res) {
+  const job = await jobService.deletePayment(req.user.shopId, req.params.id, req.params.paymentId);
   res.status(200).json(withNextSteps(job, req.user));
 }

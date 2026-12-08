@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { Job } from '../models/Job.js';
+import { Part } from '../models/Part.js';
 import { Shop } from '../models/Shop.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
@@ -17,7 +18,35 @@ const JOB_DETAILS = [
   { path: 'customer', select: 'name phone' },
   { path: 'assignedTo', select: 'name' },
   { path: 'statusHistory.changedBy', select: 'name' },
+  { path: 'partsUsed.addedBy', select: 'name' },
+  { path: 'payments.recordedBy', select: 'name' },
 ];
+
+// Closed jobs can't take parts: the device has left the bench.
+const CLOSED = STATUS_GROUPS.closed;
+
+/**
+ * May this user work on this job (move it, add parts, record payments)?
+ * The owner: any job. A technician: only jobs assigned to them (D-132).
+ */
+export function canWork(user, job) {
+  const assigneeId = job.assignedTo?._id ?? job.assignedTo; // populated or not
+  return user.role === 'owner' || (assigneeId != null && String(assigneeId) === user.id);
+}
+
+// The extra filter that makes a technician's update atomic with the check:
+// "...and it's STILL assigned to me" (a reassignment a second ago → no match).
+const stillMine = (user) => (user.role === 'technician' ? { assignedTo: user.id } : {});
+
+/**
+ * What the customer owes (D-139): the quoted price, once they approved it.
+ * Before approval, after a decline, or on a cancelled job: nothing is due (total null).
+ */
+export function billing(job) {
+  const due = job.estimate?.approvedAt && job.status !== 'CANCELLED';
+  const total = due ? job.estimate.amount : null;
+  return { total, paid: job.amountPaid, balance: total === null ? null : total - job.amountPaid };
+}
 
 /**
  * Next job number for a shop: FF-1001, FF-1002, ...
@@ -101,13 +130,12 @@ export async function getJob(shopId, jobId) {
  * Move a job to its next status, enforcing the state machine (D-004, T-10).
  * user = req.user. Owners may move any job; technicians only jobs assigned to them (D-132).
  */
-export async function changeStatus(shopId, jobId, user, { status, note }) {
+export async function changeStatus(shopId, jobId, user, { status, note, estimate }) {
   // 1. Read the current status (scoped by shop, as always).
   const current = await Job.findOne({ _id: jobId, shopId }).select('status assignedTo');
   if (!current) throw new AppError('Job not found', 404);
 
-  const isTechnician = user.role === 'technician';
-  if (isTechnician && String(current.assignedTo) !== user.id) {
+  if (!canWork(user, current)) {
     throw new AppError('Only the technician assigned to this job can change its status', 403);
   }
 
@@ -123,13 +151,18 @@ export async function changeStatus(shopId, jobId, user, { status, note }) {
   //    nothing is written. ("Optimistic concurrency", D-097.)
   //    For a technician the filter ALSO says "still assigned to me", so a job
   //    the owner reassigned a moment ago can't be moved by its old technician.
-  const filter = { _id: jobId, shopId, status: current.status };
-  if (isTechnician) filter.assignedTo = user.id;
+  const filter = { _id: jobId, shopId, status: current.status, ...stillMine(user) };
+
+  const set = { status };
+  // "Diagnosis done: ask customer" carries the quote; it's saved in the same step (D-141).
+  if (status === 'AWAITING_APPROVAL') set.estimate = estimate;
+  // Approved (by phone, recorded by staff): from now on the quote is the bill.
+  if (current.status === 'AWAITING_APPROVAL' && status === 'IN_REPAIR') set['estimate.approvedAt'] = new Date();
 
   const job = await Job.findOneAndUpdate(
     filter,
     {
-      $set: { status },
+      $set: set,
       $push: { statusHistory: { status, note, changedBy: user.id, at: new Date() } },
     },
     { returnDocument: 'after', runValidators: true }
@@ -178,5 +211,122 @@ export async function assignJob(shopId, jobId, user, userId) {
     { returnDocument: 'after' }
   ).populate(JOB_DETAILS);
   if (!job) throw new AppError('Job not found', 404);
+  return job;
+}
+
+// Read the job once to give a precise error, before the atomic update.
+async function findWorkableJob(shopId, jobId, user, action) {
+  const job = await Job.findOne({ _id: jobId, shopId }).select('status assignedTo estimate amountPaid partsUsed');
+  if (!job) throw new AppError('Job not found', 404);
+  if (!canWork(user, job)) throw new AppError(`Only the technician assigned to this job can ${action}`, 403);
+  return job;
+}
+
+const changedMeanwhile = () =>
+  new AppError('Someone else just updated this job. Refresh to see its latest state.', 409);
+
+/**
+ * Use a part on a job: take it out of stock, then record it on the job (D-143).
+ */
+export async function addPart(shopId, jobId, user, { partId, quantity }) {
+  const current = await findWorkableJob(shopId, jobId, user, 'add parts');
+  if (CLOSED.includes(current.status)) throw new AppError('This job is closed', 409);
+
+  // 1. Take from stock ATOMICALLY: "subtract, but only if there are enough".
+  //    Two technicians grabbing the last screen at once: MongoDB applies the
+  //    updates one at a time, so the second no longer matches (T-15).
+  const part = await Part.findOneAndUpdate(
+    { _id: partId, shopId, stock: { $gte: quantity } },
+    { $inc: { stock: -quantity } },
+    { returnDocument: 'after' }
+  );
+  if (!part) {
+    const existing = await Part.findOne({ _id: partId, shopId }).select('name stock');
+    if (!existing) throw new AppError('Choose a part from your inventory', 400);
+    throw new AppError(`Only ${existing.stock} × ${existing.name} left in stock`, 409);
+  }
+
+  // 2. Record it on the job (still open, still mine).
+  const job = await Job.findOneAndUpdate(
+    { _id: jobId, shopId, status: { $nin: CLOSED }, ...stillMine(user) },
+    {
+      $push: {
+        partsUsed: { part: part._id, name: part.name, costPrice: part.costPrice, quantity, addedBy: user.id },
+      },
+    },
+    { returnDocument: 'after' }
+  ).populate(JOB_DETAILS);
+
+  if (!job) {
+    // The job closed or was reassigned between step 1 and 2. Put the stock
+    // back: a COMPENSATING action, like registration in Phase 1 (D-046).
+    await Part.updateOne({ _id: part._id }, { $inc: { stock: quantity } });
+    throw changedMeanwhile();
+  }
+  return job;
+}
+
+/**
+ * Take a part off a job (added by mistake, or not needed) and put it back in stock.
+ */
+export async function removePart(shopId, jobId, user, entryId) {
+  const current = await findWorkableJob(shopId, jobId, user, 'remove parts');
+  if (CLOSED.includes(current.status)) throw new AppError('This job is closed', 409);
+  const entry = current.partsUsed.id(entryId);
+  if (!entry) throw new AppError('That part is not on this job', 404);
+
+  // $pull FIRST, with the entry in the filter: if two people press "Remove"
+  // together, only one pull matches, so the stock is returned only once.
+  const job = await Job.findOneAndUpdate(
+    { _id: jobId, shopId, 'partsUsed._id': entryId, status: { $nin: CLOSED }, ...stillMine(user) },
+    { $pull: { partsUsed: { _id: entryId } } },
+    { returnDocument: 'after' }
+  ).populate(JOB_DETAILS);
+  if (!job) throw changedMeanwhile();
+
+  await Part.updateOne({ _id: entry.part, shopId }, { $inc: { stock: entry.quantity } });
+  return job;
+}
+
+/**
+ * Record money received (cash / UPI / card). Never more than is due (D-145).
+ */
+export async function addPayment(shopId, jobId, user, { amount, method }) {
+  const current = await findWorkableJob(shopId, jobId, user, 'record payments');
+  const { total, balance } = billing(current);
+  if (total === null) throw new AppError("Nothing is due yet: the customer hasn't approved an estimate", 409);
+  if (amount > balance) throw new AppError(`That's more than the ₹${balance} still due`, 400);
+
+  // The overpayment check is IN the filter, so two payments recorded at the same
+  // moment can't add up to more than the total: "only if paid so far ≤ total − amount".
+  // Written as "NOT more than" because jobs from before Phase 6b have no amountPaid
+  // field at all, and $lte never matches a missing field ($not does).
+  const job = await Job.findOneAndUpdate(
+    { _id: jobId, shopId, amountPaid: { $not: { $gt: total - amount } }, ...stillMine(user) },
+    {
+      $push: { payments: { amount, method, recordedBy: user.id } },
+      $inc: { amountPaid: amount },
+    },
+    { returnDocument: 'after' }
+  ).populate(JOB_DETAILS);
+  if (!job) throw changedMeanwhile();
+  return job;
+}
+
+/**
+ * Owner only: delete a payment entered by mistake (requireRole in the route).
+ */
+export async function deletePayment(shopId, jobId, paymentId) {
+  const current = await Job.findOne({ _id: jobId, shopId }).select('payments');
+  const payment = current?.payments.id(paymentId);
+  if (!payment) throw new AppError('Payment not found', 404);
+
+  // Same idea as removePart: the payment in the filter → deleted (and subtracted) once.
+  const job = await Job.findOneAndUpdate(
+    { _id: jobId, shopId, 'payments._id': paymentId },
+    { $pull: { payments: { _id: paymentId } }, $inc: { amountPaid: -payment.amount } },
+    { returnDocument: 'after' }
+  ).populate(JOB_DETAILS);
+  if (!job) throw new AppError('Payment not found', 404);
   return job;
 }

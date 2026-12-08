@@ -1,20 +1,31 @@
-// tracking.controller.js: the public tracking endpoint. NO login required.
+// tracking.controller.js: the public tracking endpoints. NO login required.
 
-import { getTrackedJob } from '../services/tracking.service.js';
+import { decideEstimate, getTrackedJob } from '../services/tracking.service.js';
 import { AppError } from '../utils/AppError.js';
 
 // Exactly what newTrackingToken() produces: 22 URL-safe base64 characters.
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{22}$/;
 
+// Anything that can't be a token is "not found" straight away, with no
+// database query, and with the same answer as a well-formed wrong token.
+function checkToken(token) {
+  if (!TOKEN_FORMAT.test(token)) throw new AppError('Tracking link not found', 404);
+}
+
 // GET /api/track/:token
 export async function track(req, res) {
-  // Anything that can't be a token is "not found" straight away, with no
-  // database query, and with the same answer as a well-formed wrong token.
-  if (!TOKEN_FORMAT.test(req.params.token)) throw new AppError('Tracking link not found', 404);
-
+  checkToken(req.params.token);
   const job = await getTrackedJob(req.params.token);
   // The status changes over time, and this page may be opened on shared
   // devices: never let a browser or proxy store a copy.
+  res.set('Cache-Control', 'no-store');
+  res.status(200).json(job);
+}
+
+// POST /api/track/:token/decision   { decision: 'approve' | 'decline' }
+export async function decide(req, res) {
+  checkToken(req.params.token);
+  const job = await decideEstimate(req.params.token, req.body.decision);
   res.set('Cache-Control', 'no-store');
   res.status(200).json(job);
 }

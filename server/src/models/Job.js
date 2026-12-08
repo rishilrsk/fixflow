@@ -1,10 +1,15 @@
 // Job: one device brought in for repair. The heart of FixFlow.
-// Estimate, photos and parts are added by the phases that build them.
+// Photos are added by the phase that builds them. Money is in whole rupees (D-140).
 
 import mongoose from 'mongoose';
 import { JOB_STATUSES } from '../workflow/jobStatus.js';
 
 export const DEVICE_TYPES = Object.freeze(['phone', 'laptop', 'tablet', 'other']);
+export const PAYMENT_METHODS = Object.freeze(['cash', 'upi', 'card']);
+
+// A whole number of rupees (no paise: repair quotes never have them, and
+// integers avoid floating-point surprises like 0.1 + 0.2 = 0.30000000000000004).
+const rupees = { type: Number, min: 0, validate: { validator: Number.isInteger, message: 'Must be whole rupees' } };
 
 // One entry per status change: the job's timeline. EMBEDDED in the job (D-014):
 // it belongs to this job only, is always shown with it, and stays small.
@@ -14,11 +19,43 @@ const statusEntrySchema = new mongoose.Schema(
     note: { type: String, trim: true, maxlength: 500 },
     // A reference, so the name shown is always the user's current name.
     // Users are deactivated, never deleted (D-018), so this never dangles.
-    changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    // Empty when the CUSTOMER answered the estimate online (byCustomer: true, D-142).
+    changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    byCustomer: { type: Boolean },
     at: { type: Date, default: Date.now },
   },
   { _id: false } // entries are never looked up on their own, so no id needed
 );
+
+// The price quoted to the customer (D-141). Once approved, it IS the bill (D-139).
+const estimateSchema = new mongoose.Schema(
+  {
+    amount: { ...rupees, required: true, min: 1 },
+    details: { type: String, trim: true, maxlength: 500 }, // shown to the customer
+    approvedAt: { type: Date }, // set when the job moves AWAITING_APPROVAL → IN_REPAIR
+  },
+  { _id: false }
+);
+
+// A part taken out of stock for this job. name and costPrice are COPIED from the
+// part (a snapshot, D-016): later price changes must not rewrite old jobs.
+// Each entry keeps its own _id so it can be removed again.
+const partUsedSchema = new mongoose.Schema({
+  part: { type: mongoose.Schema.Types.ObjectId, ref: 'Part', required: true },
+  name: { type: String, required: true },
+  costPrice: { ...rupees, required: true },
+  quantity: { type: Number, required: true, min: 1 },
+  addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  at: { type: Date, default: Date.now },
+});
+
+// Money received (record-only: the shop takes it in person, D-144).
+const paymentSchema = new mongoose.Schema({
+  amount: { ...rupees, required: true, min: 1 },
+  method: { type: String, enum: PAYMENT_METHODS, required: true },
+  recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  at: { type: Date, default: Date.now },
+});
 
 const jobSchema = new mongoose.Schema(
   {
@@ -59,6 +96,14 @@ const jobSchema = new mongoose.Schema(
     // The technician (or owner) working on this job. null = unassigned, which is
     // what "Assign to me" looks for. Changed only through assignJob() (D-131).
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+
+    // Phase 6b: money.
+    estimate: { type: estimateSchema },
+    partsUsed: { type: [partUsedSchema], default: [] },
+    payments: { type: [paymentSchema], default: [] },
+    // Running total of payments, kept in step with `payments` by $inc in the SAME
+    // update. It lets "don't take more than is due" be one atomic check (D-145).
+    amountPaid: { ...rupees, default: 0 },
   },
   {
     timestamps: true,

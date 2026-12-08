@@ -9,13 +9,19 @@ import { useState } from 'react';
 import { changeStatusRequest } from '../../api/jobs.js';
 import { toApiError } from '../../api/client.js';
 import { FINAL_STATUSES, actionLabel, statusLabel } from '../../utils/jobStatus.js';
+import { checkRupees, parseWhole } from '../../utils/validators.js';
+import { formatRupees } from '../../utils/format.js';
 import { TextField } from '../ui/TextField.jsx';
 import { Button } from '../ui/Button.jsx';
 import { Alert } from '../ui/Alert.jsx';
 
-export function StatusActions({ job, nextStatuses, canChangeStatus, onChanged }) {
+export function StatusActions({ job, nextStatuses, canChangeStatus, billing, onChanged }) {
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState('');
+  // The quote, typed when diagnosis is done (D-141).
+  const [price, setPrice] = useState('');
+  const [details, setDetails] = useState('');
+  const [priceError, setPriceError] = useState('');
   const [formError, setFormError] = useState(null); // { message, stale }
   const [pending, setPending] = useState(null); // the status being saved
 
@@ -48,7 +54,18 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, onChanged })
       setNoteError('Please give a reason');
       return;
     }
-    if (FINAL_STATUSES.includes(status) && !window.confirm(`${actionLabel(job.status, status)}? This can't be undone.`)) {
+    const asksCustomer = status === 'AWAITING_APPROVAL';
+    if (asksCustomer) {
+      const problem = checkRupees(price, { label: 'Price' });
+      if (problem) {
+        setPriceError(problem);
+        return;
+      }
+    }
+    // Handing over with money still owed is allowed (regulars pay later), but
+    // never by accident (D-146).
+    const unpaid = status === 'DELIVERED' && billing?.balance > 0 ? ` ${formatRupees(billing.balance)} is still unpaid.` : '';
+    if (FINAL_STATUSES.includes(status) && !window.confirm(`${actionLabel(job.status, status)}?${unpaid} This can't be undone.`)) {
       return;
     }
 
@@ -56,12 +73,14 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, onChanged })
     setNoteError('');
     setFormError(null);
     try {
-      const updated = await changeStatusRequest(job._id, status, note.trim() || undefined);
+      const estimate = asksCustomer ? { amount: parseWhole(price), details: details.trim() || undefined } : undefined;
+      const updated = await changeStatusRequest(job._id, status, note.trim() || undefined, estimate);
       setNote('');
       onChanged(updated); // the page shows the job the server sent back
     } catch (error) {
       const apiError = toApiError(error);
       setNoteError(apiError.fieldErrors.note ?? '');
+      setPriceError(apiError.fieldErrors['estimate.amount'] ?? '');
       // 409 = Conflict. This page only offers allowed moves, so a 409 means the
       // job changed since the page loaded (a colleague moved it). 403 = it was
       // reassigned meanwhile. Either way, a refresh shows the truth.
@@ -78,6 +97,7 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, onChanged })
   // The first move is the normal "forward" step; cancelling is always separate.
   const moves = nextStatuses.filter((next) => next.status !== 'CANCELLED');
   const cancel = nextStatuses.find((next) => next.status === 'CANCELLED');
+  const quoting = nextStatuses.some((next) => next.status === 'AWAITING_APPROVAL');
 
   return (
     <section className="space-y-4 rounded-xl bg-white p-6 ring-1 ring-ink-200">
@@ -92,6 +112,32 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, onChanged })
             </button>
           )}
         </Alert>
+      )}
+
+      {quoting && (
+        <div className="grid gap-4 rounded-lg bg-ink-50 p-4 sm:grid-cols-3">
+          <TextField
+            label="Price to quote (₹)"
+            name="price"
+            inputMode="numeric"
+            placeholder="e.g. 4500"
+            value={price}
+            onChange={(event) => {
+              setPrice(event.target.value);
+              setPriceError('');
+            }}
+            error={priceError}
+          />
+          <TextField
+            label="What we'll do (the customer sees this)"
+            name="details"
+            maxLength={500}
+            placeholder="e.g. Replace screen, 3 months warranty"
+            value={details}
+            onChange={(event) => setDetails(event.target.value)}
+            className="sm:col-span-2"
+          />
+        </div>
       )}
 
       <TextField

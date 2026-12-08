@@ -14,13 +14,41 @@ export async function lookupCustomerRequest(phone) {
   return data.customer; // null = new customer
 }
 
-export async function changeStatusRequest(jobId, status, note) {
-  const { data } = await api.patch(`/jobs/${jobId}/status`, { status, note });
-  return data; // { job, nextStatuses }
+// estimate = { amount, details } only when asking the customer (→ AWAITING_APPROVAL).
+export async function changeStatusRequest(jobId, status, note, estimate) {
+  const { data } = await api.patch(`/jobs/${jobId}/status`, { status, note, estimate });
+  return data; // { job, nextStatuses, canChangeStatus, billing }
 }
 
 // userId = a staff member's id, or null to unassign.
 export async function assignJobRequest(jobId, userId) {
   const { data } = await api.patch(`/jobs/${jobId}/assignee`, { userId });
   return data; // { job, nextStatuses, canChangeStatus }
+}
+
+// ── Phase 6b: parts and payments. Each returns { job, nextStatuses, canChangeStatus, billing }.
+export async function addPartToJobRequest(jobId, partId, quantity) {
+  const { data } = await api.post(`/jobs/${jobId}/parts`, { partId, quantity });
+  return data;
+}
+
+export async function removePartFromJobRequest(jobId, entryId) {
+  const { data } = await api.delete(`/jobs/${jobId}/parts/${entryId}`);
+  return data;
+}
+
+export async function addPaymentRequest(jobId, amount, method) {
+  const { data } = await api.post(`/jobs/${jobId}/payments`, { amount, method });
+  return data;
+}
+
+export async function deletePaymentRequest(jobId, paymentId) {
+  const { data } = await api.delete(`/jobs/${jobId}/payments/${paymentId}`);
+  return data;
+}
+
+// The CUSTOMER's answer from the public tracking page (no login).
+export async function decideEstimateRequest(token, decision) {
+  const { data } = await api.post(`/track/${token}/decision`, { decision });
+  return data; // the updated tracking view
 }

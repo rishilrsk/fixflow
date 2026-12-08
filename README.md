@@ -10,8 +10,9 @@ no phone calls asking "is it ready?".
 **Stack:** MongoDB · Express 5 · React · Node.js · deployed on Vercel, Render and MongoDB Atlas
 
 > 🚧 Work in progress. Done so far: **authentication**, **job intake** with customer lookup, the **repair workflow**
-> (state machine + timeline), **public tracking links** for customers, and **staff & roles** (technician accounts,
-> job assignment, technicians move only their own jobs).
+> (state machine + timeline), **public tracking links** for customers, **staff & roles** (technician accounts,
+> job assignment, technicians move only their own jobs), and **money**: quotes customers approve online, a parts
+> inventory with race-safe stock, and recorded payments with a running balance.
 
 ## Run locally
 
@@ -51,8 +52,17 @@ The web app proxies `/api` requests to the API, so both run as one site in devel
 | POST | `/api/jobs` | Logged in | Log a job (finds or creates the customer by phone) |
 | GET | `/api/jobs?view=active&page=N` | Logged in | The shop's jobs, newest first, 20 per page (`view`: `active`, `ready` or `closed`; omit for all) |
 | GET | `/api/jobs/:id` | Logged in | One job with its customer, timeline and allowed next steps |
-| GET | `/api/track/:token` | Public | Customer tracking page data (status, dates, shop contact) |
-| PATCH | `/api/jobs/:id/status` | Owner or assigned technician | Move a job to its next status (with an optional note) |
+| GET | `/api/track/:token` | Public | Customer tracking page data (status, dates, quote, balance, shop contact) |
+| POST | `/api/track/:token/decision` | Public | Customer approves or declines the quote (once) |
+| GET | `/api/parts` | Logged in | The shop's parts and stock |
+| POST | `/api/parts` | Owner | Add a part |
+| PATCH | `/api/parts/:id` | Owner | Edit a part's name, cost or low-stock level |
+| POST | `/api/parts/:id/restock` | Owner | Add stock |
+| PATCH | `/api/jobs/:id/status` | Owner or assigned technician | Move a job to its next status (with an optional note; a price when asking the customer) |
 | PATCH | `/api/jobs/:id/assignee` | Owner, or technician claiming an unassigned job | Assign or unassign a job |
+| POST | `/api/jobs/:id/parts` | Owner or assigned technician | Use a part on a job (takes it from stock) |
+| DELETE | `/api/jobs/:id/parts/:entryId` | Owner or assigned technician | Remove a part (back into stock) |
+| POST | `/api/jobs/:id/payments` | Owner or assigned technician | Record a payment (cash, UPI, card) |
+| DELETE | `/api/jobs/:id/payments/:paymentId` | Owner | Delete a payment entered by mistake |
 | GET | `/api/customers/lookup?phone=` | Logged in | Find a customer by phone |
 | GET | `/api/customers/:id` | Logged in | A customer and their jobs |

@@ -25,7 +25,9 @@ export function StatusTimeline({ history }) {
               <StatusBadge status={entry.status} />
               {entry.note && <p className="mt-1.5 whitespace-pre-line text-sm">{entry.note}</p>}
               <p className="mt-1 text-xs text-ink-500">
-                {entry.changedBy?.name ?? 'Unknown'} · {formatDateTime(entry.at)}
+                {/* No staff member when the customer answered the estimate online (D-142). */}
+                {entry.byCustomer ? 'The customer (online)' : (entry.changedBy?.name ?? 'Unknown')} ·{' '}
+                {formatDateTime(entry.at)}
               </p>
             </li>
           ))}

@@ -96,3 +96,31 @@ export function validateNewJob(values, { returningCustomer }) {
   else if (accessories.some((item) => item.length > 50)) errors.accessories = 'Each accessory must be at most 50 characters';
   return errors;
 }
+
+// ── Money and parts (mirrors server/src/validators/job.schemas.js + part.schemas.js) ──
+
+// What was typed in a number box → a whole number, or null if it isn't one.
+// "4,500" and " 4500 " are accepted; "45.5" and "abc" are not.
+export function parseWhole(text) {
+  const cleaned = String(text).replace(/[,\s]/g, '');
+  return /^\d+$/.test(cleaned) ? Number(cleaned) : null;
+}
+
+export function checkRupees(text, { label = 'Amount', min = 1, max = 1_000_000 } = {}) {
+  const value = parseWhole(text);
+  if (value === null) return `${label} must be a whole number of rupees`;
+  if (value < min) return `${label} must be at least ₹${min}`;
+  if (value > max) return `${label} must be at most ₹${max.toLocaleString('en-IN')}`;
+  return null;
+}
+
+export function validatePart({ name, costPrice, stock, lowStockAt }) {
+  const errors = {};
+  if (name.trim().length < 2) errors.name = 'Name must be at least 2 characters';
+  else if (name.trim().length > 80) errors.name = 'Name must be at most 80 characters';
+  const costError = checkRupees(costPrice, { label: 'Cost price', min: 0 });
+  if (costError) errors.costPrice = costError;
+  if (stock !== undefined && parseWhole(stock) === null) errors.stock = 'Stock must be a whole number';
+  if (parseWhole(lowStockAt) === null) errors.lowStockAt = 'Must be a whole number';
+  return errors;
+}

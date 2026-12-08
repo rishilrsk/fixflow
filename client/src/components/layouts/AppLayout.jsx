@@ -20,7 +20,7 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh">
       <header className="border-b border-ink-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
           <Link to="/" aria-label="FixFlow home">
             <Logo compact />
           </Link>
@@ -28,11 +28,12 @@ export function AppLayout() {
           <span className="hidden h-6 w-px bg-ink-200 sm:block" aria-hidden="true" />
           <span className="hidden truncate text-sm font-medium text-ink-600 sm:block">{shop?.name}</span>
 
-          <nav className="flex items-center gap-1" aria-label="Main">
+          <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Main">
             <HeaderLink to="/" end>
               Dashboard
             </HeaderLink>
             <HeaderLink to="/jobs">Jobs</HeaderLink>
+            <HeaderLink to="/parts">Parts</HeaderLink>
             {user?.role === 'owner' && <HeaderLink to="/staff">Staff</HeaderLink>}
           </nav>
 

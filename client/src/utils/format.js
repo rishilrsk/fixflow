@@ -15,3 +15,9 @@ export const formatDateTime = (iso) => dateTimeFormat.format(new Date(iso)); // 
 
 // "Samsung Galaxy S21" (the device type is shown separately)
 export const deviceName = (device) => `${device.brand} ${device.model}`;
+
+// 4500 → "₹4,500" (Indian digit grouping: ₹1,00,000). Whole rupees only (D-140).
+const rupeeFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+export const formatRupees = (amount) => rupeeFormat.format(amount);
+
+export const PAYMENT_METHOD_LABELS = { cash: 'Cash', upi: 'UPI', card: 'Card' };

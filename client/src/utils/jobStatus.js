@@ -53,7 +53,7 @@ export const TABS = [
 export const CUSTOMER_TEXT = {
   RECEIVED: "We've received your device.",
   DIAGNOSING: 'A technician is checking what needs fixing.',
-  AWAITING_APPROVAL: 'The shop will call you with the repair details and cost.',
+  AWAITING_APPROVAL: 'Your repair estimate is ready. Please approve or decline it below.',
   IN_REPAIR: 'Your device is being repaired.',
   WAITING_FOR_PARTS: "We're waiting for a part to arrive.",
   READY_FOR_PICKUP: 'Your device is ready! You can collect it from the shop.',
