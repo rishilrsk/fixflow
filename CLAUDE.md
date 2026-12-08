@@ -16,7 +16,9 @@ The owner of this repo is learning the MERN stack by building it.
      each feature, including "why this and not X" for every library or framework.
   3. Run a security review and record it in `docs/03-SECURITY-REVIEW.md`: checks done, results,
      and threats that could appear later, with the phase that will address each one.
-  4. Give a revision summary with interview questions.
+  4. Update `docs/04-INTERVIEW-QUESTIONS.md`: answer the phase's 🔜 questions now that the code
+     exists, add new ones, and flip their status marks (🔜/📐 → ✅).
+  5. Give a revision summary.
 
 ## Conventions
 - Backend: Express 5, ES modules (`import`), Mongoose. Layers: routes → controllers → services → models.

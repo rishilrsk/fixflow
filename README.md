@@ -28,3 +28,4 @@ Check: http://localhost:5000/api/health
 | [Project decisions](docs/01-PROJECT-DECISIONS.md) | Every decision, the alternatives, and why |
 | [How it works](docs/02-HOW-IT-WORKS.md) | Beginner-friendly explanation of each feature, from scratch |
 | [Security review](docs/03-SECURITY-REVIEW.md) | Security checks per phase and the threat register |
+| [Interview questions](docs/04-INTERVIEW-QUESTIONS.md) | Questions about this project, with answers based on the real code |
