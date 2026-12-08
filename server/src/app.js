@@ -1,0 +1,48 @@
+// app.js: BUILDS the Express application: middleware + routes + error handling.
+// It does NOT start the server or connect to the database (that's server.js),
+// so tests can import the app on its own.
+//
+// ORDER MATTERS: Express runs these top to bottom for every request.
+
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import morgan from 'morgan';
+
+import { config } from './config/env.js';
+import healthRoutes from './routes/health.routes.js';
+import { notFound } from './middleware/notFound.js';
+import { errorHandler } from './middleware/errorHandler.js';
+
+const app = express();
+
+// ── 1. Security headers ─────────────────────────────────────────────
+// helmet sets ~15 HTTP headers that tell browsers to be stricter
+// (e.g. don't let other sites embed us in an iframe). It also removes
+// "X-Powered-By: Express", which would tell attackers what we run.
+app.use(helmet());
+
+// ── 2. CORS: which websites may call this API from a browser ─────────
+// Only our React app's origin. credentials: true lets the browser send our
+// login cookie (Phase 1).
+app.use(cors({ origin: config.clientUrl, credentials: true }));
+
+// ── 3. Request logging (development only) ────────────────────────────
+// Prints e.g. "GET /api/health 200 3.1 ms" in the terminal.
+if (!config.isProduction) {
+  app.use(morgan('dev'));
+}
+
+// ── 4. Body parsing ─────────────────────────────────────────────────
+// Turns a JSON request body into req.body. The 10kb limit stops someone
+// from sending a giant body to exhaust our memory.
+app.use(express.json({ limit: '10kb' }));
+
+// ── 5. Routes ───────────────────────────────────────────────────────
+app.use('/api/health', healthRoutes);
+
+// ── 6. Nothing matched → 404, then the central error handler (always LAST) ──
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
