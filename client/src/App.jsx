@@ -4,7 +4,8 @@
 // its children: it runs first and renders them through <Outlet />.
 //
 //   /login, /register  → GuestRoute → AuthLayout → page
-//   /                  → ProtectedRoute → AppLayout → DashboardPage
+//   /, /jobs, /jobs/new, /jobs/:id, /customers/:id
+//                      → ProtectedRoute → AppLayout → page
 //   anything else      → NotFoundPage
 
 import { Route, Routes } from 'react-router';
@@ -17,6 +18,10 @@ import { AppLayout } from './components/layouts/AppLayout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import JobsPage from './pages/JobsPage.jsx';
+import NewJobPage from './pages/NewJobPage.jsx';
+import JobDetailPage from './pages/JobDetailPage.jsx';
+import CustomerPage from './pages/CustomerPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
 export default function App() {
@@ -34,6 +39,12 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="/jobs" element={<JobsPage />} />
+          {/* "/jobs/new" is matched before "/jobs/:id": React Router ranks a fixed
+              word above a :param, so "new" is never treated as an id. */}
+          <Route path="/jobs/new" element={<NewJobPage />} />
+          <Route path="/jobs/:id" element={<JobDetailPage />} />
+          <Route path="/customers/:id" element={<CustomerPage />} />
         </Route>
       </Route>
 

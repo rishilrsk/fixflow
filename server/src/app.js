@@ -12,6 +12,8 @@ import cookieParser from 'cookie-parser';
 import { config } from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import customerRoutes from './routes/customer.routes.js';
+import jobRoutes from './routes/job.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -52,6 +54,8 @@ app.use(cookieParser());
 // ── 4. Routes ───────────────────────────────────────────────────────
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/customers', customerRoutes);
+app.use('/api/jobs', jobRoutes);
 
 // ── 5. Nothing matched → 404, then the central error handler (always LAST) ──
 app.use(notFound);

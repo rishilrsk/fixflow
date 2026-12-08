@@ -1,0 +1,15 @@
+// jobs.js: the requests that CHANGE or look things up on demand.
+// (Plain page loads use the useApi hook with a URL instead.)
+
+import { api } from './client.js';
+
+export async function createJobRequest(job) {
+  const { data } = await api.post('/jobs', job);
+  return data.job;
+}
+
+export async function lookupCustomerRequest(phone) {
+  // `params` lets axios encode the value safely (spaces, +, etc.).
+  const { data } = await api.get('/customers/lookup', { params: { phone } });
+  return data.customer; // null = new customer
+}

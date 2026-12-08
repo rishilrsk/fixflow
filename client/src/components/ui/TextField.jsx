@@ -5,6 +5,8 @@
 // - aria-invalid + aria-describedby make screen readers read the error message.
 // - Password fields get a Show/Hide button (fewer typos, fewer failed logins).
 //
+// - type="textarea" renders a multi-line box instead of a one-line input.
+//
 // It's a CONTROLLED input: React state holds the value (`value` + `onChange`),
 // so the form always knows exactly what's typed.
 
@@ -16,6 +18,7 @@ export function TextField({ label, name, type = 'text', error, hint, className =
   const [revealed, setRevealed] = useState(false);
 
   const isPassword = type === 'password';
+  const Control = type === 'textarea' ? 'textarea' : 'input'; // a variable holding a tag name works as a JSX tag
   const inputType = isPassword && revealed ? 'text' : type;
   const message = error || hint;
 
@@ -26,10 +29,10 @@ export function TextField({ label, name, type = 'text', error, hint, className =
       </label>
 
       <div className="relative">
-        <input
+        <Control
           id={id}
           name={name}
-          type={inputType}
+          type={Control === 'input' ? inputType : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
           className={`block w-full rounded-lg bg-white px-3.5 py-2.5 text-sm text-ink-900 shadow-xs

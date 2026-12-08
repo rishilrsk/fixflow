@@ -36,3 +36,34 @@ export function validateRegister({ shopName, ownerName, email, password }) {
 }
 
 export const hasErrors = (errors) => Object.keys(errors).length > 0;
+
+// ── Job intake (mirrors server/src/validators/job.schemas.js) ────────
+
+// "98765 43210", "(98765)-43210" → "9876543210": the same cleanup the server does.
+export const normalizePhone = (phone) => phone.replace(/[\s\-().]/g, '');
+export const isValidPhone = (phone) => /^\+?\d{7,15}$/.test(normalizePhone(phone));
+
+// "Charger, SIM tray , " → ["Charger", "SIM tray"]
+export const splitAccessories = (text) =>
+  text
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+export function validateNewJob(values, { returningCustomer }) {
+  const errors = {};
+  if (!isValidPhone(values.phone)) errors.phone = 'Enter a valid phone number';
+  // A returning customer's saved name is used, so the name box isn't shown.
+  if (!returningCustomer && values.name.trim().length < 2) errors.name = 'Name must be at least 2 characters';
+  if (!values.brand.trim()) errors.brand = 'Brand is required';
+  else if (values.brand.trim().length > 50) errors.brand = 'Brand must be at most 50 characters';
+  if (!values.model.trim()) errors.model = 'Model is required';
+  else if (values.model.trim().length > 80) errors.model = 'Model must be at most 80 characters';
+  if (values.serial.trim().length > 60) errors.serial = 'Serial must be at most 60 characters';
+  if (values.problem.trim().length < 5) errors.problem = 'Describe the problem (at least 5 characters)';
+  else if (values.problem.trim().length > 1000) errors.problem = 'Problem must be at most 1000 characters';
+  const accessories = splitAccessories(values.accessories);
+  if (accessories.length > 10) errors.accessories = 'At most 10 accessories';
+  else if (accessories.some((item) => item.length > 50)) errors.accessories = 'Each accessory must be at most 50 characters';
+  return errors;
+}

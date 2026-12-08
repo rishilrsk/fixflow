@@ -1,8 +1,16 @@
 // DashboardPage: the home screen after logging in.
-// For now it greets the user and shows the shop. Job stats and the repair
-// board are added as those features are built.
+// Shows the latest jobs (first page of /api/jobs) and the shop card.
+
+import { Link } from 'react-router';
 
 import { useAuth } from '../hooks/useAuth.js';
+import { useApi } from '../hooks/useApi.js';
+import { JobList } from '../components/jobs/JobList.jsx';
+import { PageLoading } from '../components/ui/PageStatus.jsx';
+import { Alert } from '../components/ui/Alert.jsx';
+import { EmptyJobs, NewJobLink } from './JobsPage.jsx';
+
+const RECENT_COUNT = 5;
 
 function greeting(date = new Date()) {
   const hour = date.getHours();
@@ -11,49 +19,50 @@ function greeting(date = new Date()) {
   return 'Good evening';
 }
 
-const NEXT_UP = [
-  { title: 'Log your first repair', text: 'Customer, device, problem and photos, with a printable job slip.' },
-  { title: 'Move it through the workflow', text: 'Diagnosing, awaiting approval, in repair, ready for pickup.' },
-  { title: 'Share the tracking link', text: 'Your customer follows the status without calling.' },
-];
-
 export default function DashboardPage() {
   const { user, shop } = useAuth();
   const firstName = user?.name.split(' ')[0];
+  const { data, error } = useApi('/jobs');
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-sm font-medium text-ink-500">{shop?.name}</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-          {greeting()}, {firstName}
-        </h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-ink-500">{shop?.name}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            {greeting()}, {firstName}
+          </h1>
+        </div>
+        <NewJobLink />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Empty state: honest about what exists today */}
-        <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200 lg:col-span-2 sm:p-8">
-          <h2 className="font-semibold">Your workshop is ready</h2>
-          <p className="mt-1 text-sm text-ink-500">
-            No repairs yet. Job tracking is the next feature being built. Here's what it will do:
-          </p>
-          <ol className="mt-6 space-y-5">
-            {NEXT_UP.map((step, index) => (
-              <li key={step.title} className="flex gap-4">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink-100 text-xs font-semibold text-ink-600">
-                  {index + 1}
-                </span>
-                <div>
-                  <p className="text-sm font-medium">{step.title}</p>
-                  <p className="mt-0.5 text-sm text-ink-500">{step.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+        {/* min-w-0: a grid column won't shrink below its content by default, and the
+            one-line (truncated) job rows would push it wider than a phone screen. */}
+        <section className="min-w-0 lg:col-span-2">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="font-semibold">Recent jobs</h2>
+            {data?.total > 0 && (
+              <Link to="/jobs" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">
+                All {data.total} jobs →
+              </Link>
+            )}
+          </div>
+          {error ? (
+            <Alert>{error.message}</Alert>
+          ) : !data ? (
+            <PageLoading />
+          ) : data.total === 0 ? (
+            <EmptyJobs />
+          ) : (
+            <div className="overflow-hidden rounded-xl bg-white ring-1 ring-ink-200">
+              <JobList jobs={data.jobs.slice(0, RECENT_COUNT)} />
+            </div>
+          )}
         </section>
 
         {/* Shop card */}
-        <section className="rounded-xl bg-ink-900 p-6 text-white sm:p-8">
+        <section className="h-fit rounded-xl bg-ink-900 p-6 text-white sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">Shop</p>
           <h2 className="mt-2 text-lg font-semibold">{shop?.name}</h2>
           <dl className="mt-6 space-y-4 text-sm">
