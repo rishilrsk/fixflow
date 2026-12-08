@@ -31,8 +31,6 @@ export const config = Object.freeze({
   isProduction: nodeEnv === 'production',
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGO_URI,
-  // The React app's address. Only this origin may call the API from a browser (CORS).
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   jwtSecret: process.env.JWT_SECRET,
   // One number drives BOTH the token expiry and the cookie lifetime, so they never disagree.
   sessionHours: Number(process.env.SESSION_HOURS) || 24,

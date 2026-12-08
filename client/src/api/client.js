@@ -8,8 +8,6 @@ import axios from 'axios';
 export const api = axios.create({
   // Relative URL: in development the Vite proxy forwards /api to Express (vite.config.js).
   baseURL: '/api',
-  // Send cookies with every request (needed if the API is ever on another origin).
-  withCredentials: true,
   // Give up after 15 s instead of leaving the user staring at a spinner forever.
   timeout: 15000,
 });

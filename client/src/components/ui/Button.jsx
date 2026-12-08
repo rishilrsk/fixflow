@@ -9,8 +9,6 @@ import { Spinner } from './Spinner.jsx';
 const VARIANTS = {
   primary: 'bg-ink-900 text-white hover:bg-ink-700 focus-visible:outline-brand-500',
   accent: 'bg-brand-500 text-ink-900 hover:bg-brand-400 focus-visible:outline-ink-900',
-  secondary:
-    'bg-white text-ink-900 ring-1 ring-inset ring-ink-300 hover:bg-ink-100 focus-visible:outline-brand-500',
   ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-brand-500',
 };
 

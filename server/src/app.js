@@ -6,7 +6,6 @@
 
 import express from 'express';
 import helmet from 'helmet';
-import cors from 'cors';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 
@@ -31,18 +30,18 @@ if (config.isProduction) {
 // "X-Powered-By: Express", which would tell attackers what we run.
 app.use(helmet());
 
-// ── 2. CORS: which websites may call this API from a browser ─────────
-// Only our React app's origin. credentials: true lets the browser send our
-// login cookie (Phase 1).
-app.use(cors({ origin: config.clientUrl, credentials: true }));
+// No CORS middleware on purpose: the React app reaches the API through a proxy
+// (Vite in development, Vercel in production), so the browser only ever makes
+// same-origin requests. Without CORS headers, browsers block other websites
+// from reading our responses by default (D-074).
 
-// ── 3. Request logging (development only) ────────────────────────────
+// ── 2. Request logging (development only) ────────────────────────────
 // Prints e.g. "GET /api/health 200 3.1 ms" in the terminal.
 if (!config.isProduction) {
   app.use(morgan('dev'));
 }
 
-// ── 4. Body parsing ─────────────────────────────────────────────────
+// ── 3. Body parsing ─────────────────────────────────────────────────
 // Turns a JSON request body into req.body. The 10kb limit stops someone
 // from sending a giant body to exhaust our memory.
 app.use(express.json({ limit: '10kb' }));
@@ -50,11 +49,11 @@ app.use(express.json({ limit: '10kb' }));
 // Reads the Cookie header into req.cookies, so requireAuth can find the login token.
 app.use(cookieParser());
 
-// ── 5. Routes ───────────────────────────────────────────────────────
+// ── 4. Routes ───────────────────────────────────────────────────────
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 
-// ── 6. Nothing matched → 404, then the central error handler (always LAST) ──
+// ── 5. Nothing matched → 404, then the central error handler (always LAST) ──
 app.use(notFound);
 app.use(errorHandler);
 

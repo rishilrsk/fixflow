@@ -20,6 +20,16 @@ The owner of this repo is learning the MERN stack by building it.
      exists, add new ones, and flip their status marks (🔜/📐 → ✅).
   5. Give a revision summary.
 
+## Coding guidelines (Karpathy guidelines, applied to every phase)
+1. **Think before coding.** State assumptions before implementing a phase. If a requirement has
+   more than one reasonable reading, or a simpler approach exists, say so and ask; don't pick silently.
+2. **Simplicity first.** Build only what the current phase needs. No speculative fields, options,
+   abstractions or error handling "for later". If it isn't used in this phase, it waits.
+3. **Surgical changes.** Touch only the files a change needs. Don't reformat or "improve" unrelated
+   code; mention problems you notice instead. Remove only what your own change made unused.
+4. **Goal-driven execution.** Start each phase with a short plan where every step has a check
+   (e.g. "register → verify: 201 + cookie; duplicate → 409"). Run the checks and report results honestly.
+
 ## Private docs
 - `docs/` is git-ignored on purpose: these are the learner's private study notes.
   Keep updating them locally, but never commit them, force-add them, or link to them from README.
