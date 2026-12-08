@@ -15,6 +15,24 @@ export function errorHandler(err, req, res, next) {
     return res.status(413).json({ message: 'Request body is too large' });
   }
 
+  // MongoDB refused a duplicate value for a unique index (e.g. same email twice).
+  if (err.code === 11000) {
+    return res.status(409).json({ message: 'A record with this value already exists' });
+  }
+
+  // Mongoose schema validation failed (a required field missing, a value too long...).
+  if (err.name === 'ValidationError') {
+    return res.status(400).json({
+      message: 'Please fix the highlighted fields',
+      errors: Object.values(err.errors).map((e) => ({ field: e.path, message: e.message })),
+    });
+  }
+
+  // A value couldn't be converted to the schema type, e.g. "abc" used as an ObjectId.
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: `Invalid value for ${err.path}` });
+  }
+
   // Errors we threw on purpose (AppError) carry a safe message and a status code.
   if (err.isOperational) {
     return res.status(err.statusCode).json({ message: err.message });

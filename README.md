@@ -6,7 +6,7 @@ no phone calls asking "is it ready?".
 
 **Stack:** MongoDB · Express 5 · React · Node.js
 
-> 🚧 Work in progress. Currently: **Phase 0: Foundations** ✅
+> 🚧 Work in progress. Done so far: **server foundation** and **authentication** (shop sign-up, login, sessions).
 
 ## Run locally
 
@@ -20,3 +20,13 @@ npm run dev
 ```
 
 Check: http://localhost:5000/api/health
+
+## API
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | Public | API and database status |
+| POST | `/api/auth/register` | Public | Create a shop and its owner account |
+| POST | `/api/auth/login` | Public | Log in (sets an httpOnly session cookie) |
+| POST | `/api/auth/logout` | Anyone | Log out |
+| GET | `/api/auth/me` | Logged in | Current user and shop |

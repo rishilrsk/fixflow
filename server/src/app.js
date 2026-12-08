@@ -8,13 +8,22 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
 
 import { config } from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
+import authRoutes from './routes/auth.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
+
+// In production the API runs behind Render's proxy. Without this, every request
+// would appear to come from the proxy's IP, and the rate limiter would lump all
+// users together. "1" = trust exactly one proxy hop.
+if (config.isProduction) {
+  app.set('trust proxy', 1);
+}
 
 // ── 1. Security headers ─────────────────────────────────────────────
 // helmet sets ~15 HTTP headers that tell browsers to be stricter
@@ -38,8 +47,12 @@ if (!config.isProduction) {
 // from sending a giant body to exhaust our memory.
 app.use(express.json({ limit: '10kb' }));
 
+// Reads the Cookie header into req.cookies, so requireAuth can find the login token.
+app.use(cookieParser());
+
 // ── 5. Routes ───────────────────────────────────────────────────────
 app.use('/api/health', healthRoutes);
+app.use('/api/auth', authRoutes);
 
 // ── 6. Nothing matched → 404, then the central error handler (always LAST) ──
 app.use(notFound);
