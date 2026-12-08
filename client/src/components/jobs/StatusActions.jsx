@@ -27,9 +27,9 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, billing, onC
 
   if (nextStatuses.length === 0) {
     return (
-      <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
-        <h2 className="font-semibold">This job is closed</h2>
-        <p className="mt-1 text-sm text-ink-500">It's {statusLabel(job.status).toLowerCase()}; no further steps.</p>
+      <section className="panel p-5 sm:p-6">
+        <h2 className="section-title">This job is closed</h2>
+        <p className="mt-1 text-sm text-ink-600">It's {statusLabel(job.status).toLowerCase()}. There's nothing left to do.</p>
       </section>
     );
   }
@@ -38,9 +38,9 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, billing, onC
   // whether THIS user may, so we explain instead of showing buttons that would fail.
   if (!canChangeStatus) {
     return (
-      <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
-        <h2 className="font-semibold">Next step</h2>
-        <p className="mt-1 text-sm text-ink-500">
+      <section className="panel p-5 sm:p-6">
+        <h2 className="section-title">Next step</h2>
+        <p className="mt-1 text-sm text-ink-600">
           {job.assignedTo
             ? `Only ${job.assignedTo.name} (assigned) or the owner can move this job forward.`
             : 'Assign this job to yourself to start working on it.'}
@@ -96,26 +96,38 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, billing, onC
 
   // The first move is the normal "forward" step; cancelling is always separate.
   const moves = nextStatuses.filter((next) => next.status !== 'CANCELLED');
+  // Handing the device over while money is still owed is allowed (D-146), but
+  // worth seeing BEFORE pressing the button, not only in the confirm pop-up.
+  const owedAtHandover = moves.some((next) => next.status === 'DELIVERED') && billing?.balance > 0;
   const cancel = nextStatuses.find((next) => next.status === 'CANCELLED');
   const quoting = nextStatuses.some((next) => next.status === 'AWAITING_APPROVAL');
 
   return (
-    <section className="space-y-4 rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="font-semibold">Next step</h2>
+    <section className="panel space-y-5 border-t-4 border-t-brand-600 p-5 sm:p-6">
+      <div>
+        <h2 className="section-title">Next step</h2>
+        <p className="mt-0.5 text-sm text-ink-600">Pick what just happened. The customer's tracking page updates straight away.</p>
+      </div>
 
       {formError && (
         <Alert>
           {formError.message}{' '}
           {formError.stale && (
-            <button type="button" onClick={() => window.location.reload()} className="font-semibold underline">
+            <button type="button" onClick={() => window.location.reload()} className="font-bold underline">
               Refresh
             </button>
           )}
         </Alert>
       )}
 
+      {owedAtHandover && (
+        <Alert tone="warning" title={`${formatRupees(billing.balance)} is still unpaid`}>
+          Record the payment in the Money box before you hand the device over.
+        </Alert>
+      )}
+
       {quoting && (
-        <div className="grid gap-4 rounded-lg bg-ink-50 p-4 sm:grid-cols-3">
+        <div className="grid gap-4 rounded-md bg-tag-100 p-4 sm:grid-cols-3">
           <TextField
             label="Price to quote (₹)"
             name="price"
@@ -141,7 +153,7 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, billing, onC
       )}
 
       <TextField
-        label="Note (optional; required to cancel or decline)"
+        label="Note (needed only to cancel or decline)"
         name="note"
         type="textarea"
         rows={2}
@@ -159,7 +171,7 @@ export function StatusActions({ job, nextStatuses, canChangeStatus, billing, onC
         {moves.map((next, index) => (
           <Button
             key={next.status}
-            variant={index === 0 ? 'accent' : 'outline'}
+            variant={index === 0 ? 'primary' : 'outline'}
             loading={pending === next.status}
             disabled={pending !== null}
             onClick={() => move(next)}

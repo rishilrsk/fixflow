@@ -36,21 +36,26 @@ export default function PartsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Parts</h1>
-        <p className="mt-1 text-sm text-ink-500">
+        <h1 className="text-4xl font-bold">Parts</h1>
+        <p className="mt-1 text-ink-600">
           {data.parts.length === 0
-            ? 'No parts yet.'
-            : `${data.parts.length} parts${lowCount > 0 ? ` · ${lowCount} running low` : ''}`}
+            ? 'The spare parts on your shelf, and how many are left.'
+            : `${data.parts.length} ${data.parts.length === 1 ? 'part' : 'parts'} on the shelf${lowCount > 0 ? `, ${lowCount} running low` : ''}.`}
           {!isOwner && ' Only the owner can add or restock parts.'}
         </p>
       </div>
 
       <div className={`grid gap-6 ${isOwner ? 'lg:grid-cols-3' : ''}`}>
-        <section className="h-fit min-w-0 overflow-hidden rounded-xl bg-white ring-1 ring-ink-200 lg:col-span-2">
+        <section className="panel h-fit min-w-0 overflow-hidden lg:col-span-2">
           {data.parts.length === 0 ? (
-            <p className="px-6 py-14 text-center text-sm text-ink-500">
-              {isOwner ? 'Add the spare parts you keep on the shelf.' : 'The owner hasn’t added any parts yet.'}
-            </p>
+            <div className="px-6 py-14 text-center">
+              <p className="font-display text-2xl font-semibold">No parts yet</p>
+              <p className="mt-1 text-sm text-ink-600">
+                {isOwner
+                  ? 'Add the spare parts you keep, like screens and batteries, using the form.'
+                  : 'The owner hasn’t added any parts yet.'}
+              </p>
+            </div>
           ) : (
             <ul className="divide-y divide-ink-100">
               {data.parts.map((part) => (
@@ -71,20 +76,13 @@ function PartRow({ part, isOwner, onChanged }) {
   const low = part.stock <= part.lowStockAt;
 
   return (
-    <li className="px-4 py-4 sm:px-6">
+    <li className="px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-48 flex-1">
-          <p className="text-sm font-semibold">{part.name}</p>
-          <p className="mt-0.5 text-xs text-ink-500">Cost {formatRupees(part.costPrice)} each</p>
+          <p className="font-bold">{part.name}</p>
+          <p className="mt-0.5 text-sm text-ink-600">Costs you {formatRupees(part.costPrice)} each</p>
         </div>
-        <p className={`text-sm font-semibold ${part.stock === 0 ? 'text-red-700' : low ? 'text-amber-700' : ''}`}>
-          {part.stock} in stock
-          {low && (
-            <span className="ml-2 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
-              {part.stock === 0 ? 'Out' : 'Low'}
-            </span>
-          )}
-        </p>
+        <StockLevel stock={part.stock} low={low} />
         {isOwner && (
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setMode(mode === 'restock' ? null : 'restock')}>
@@ -138,11 +136,12 @@ function RestockForm({ part, onDone }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-wrap items-start gap-2 rounded-lg bg-ink-50 p-4">
+    <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-wrap items-start gap-2 rounded-md bg-ink-50 p-4">
       <TextField
         label={`How many ${part.name} arrived?`}
         name="quantity"
         inputMode="numeric"
+        placeholder="e.g. 10"
         value={quantity}
         onChange={(event) => {
           setQuantity(event.target.value);
@@ -152,8 +151,8 @@ function RestockForm({ part, onDone }) {
         className="min-w-0 flex-1"
         autoFocus
       />
-      <Button type="submit" loading={saving} className="mt-7">
-        Add
+      <Button type="submit" loading={saving} className="mt-[1.85rem] min-h-12">
+        Add stock
       </Button>
     </form>
   );
@@ -201,25 +200,27 @@ function EditPartForm({ part, onDone }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-4 grid gap-3 rounded-lg bg-ink-50 p-4 sm:grid-cols-3">
+    <form onSubmit={handleSubmit} noValidate className="mt-4 grid gap-3 rounded-md bg-ink-50 p-4 sm:grid-cols-3">
       {formError && (
         <div className="sm:col-span-3">
           <Alert>{formError}</Alert>
         </div>
       )}
-      <TextField label="Name" name="name" value={values.name} onChange={handleChange} error={fieldErrors.name} />
+      <TextField label="Name" name="name" placeholder="e.g. iPhone 12 screen" value={values.name} onChange={handleChange} error={fieldErrors.name} />
       <TextField
         label="Cost price (₹)"
         name="costPrice"
         inputMode="numeric"
+        placeholder="e.g. 2500"
         value={values.costPrice}
         onChange={handleChange}
         error={fieldErrors.costPrice}
       />
       <TextField
-        label="Low stock at"
+        label="Warn me when only this many are left"
         name="lowStockAt"
         inputMode="numeric"
+        placeholder="e.g. 2"
         value={values.lowStockAt}
         onChange={handleChange}
         error={fieldErrors.lowStockAt}
@@ -273,8 +274,8 @@ function AddPartForm({ onAdded }) {
   }
 
   return (
-    <section className="h-fit rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="font-semibold">Add a part</h2>
+    <section className="h-fit panel p-5 sm:p-6">
+      <h2 className="section-title">Add a part</h2>
       <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
         <Alert>{formError}</Alert>
         <TextField
@@ -289,33 +290,58 @@ function AddPartForm({ onAdded }) {
           label="Cost price (₹ each)"
           name="costPrice"
           inputMode="numeric"
-          hint="What you pay the supplier"
+          placeholder="e.g. 2500"
+          hint="What you pay the supplier for one"
           value={values.costPrice}
           onChange={handleChange}
           error={fieldErrors.costPrice}
         />
         <div className="grid grid-cols-2 gap-3">
           <TextField
-            label="In stock now"
+            label="On the shelf now"
             name="stock"
             inputMode="numeric"
+            placeholder="e.g. 5"
             value={values.stock}
             onChange={handleChange}
             error={fieldErrors.stock}
           />
           <TextField
-            label="Low stock at"
+            label="Warn me at"
             name="lowStockAt"
             inputMode="numeric"
+            placeholder="e.g. 2"
             value={values.lowStockAt}
             onChange={handleChange}
             error={fieldErrors.lowStockAt}
           />
         </div>
+        <p className="-mt-2 text-xs text-ink-500">
+          When stock falls to the "warn me at" number, the part is marked as running low.
+        </p>
         <Button type="submit" loading={submitting} className="w-full">
           Add part
         </Button>
       </form>
     </section>
   );
+}
+
+// How many are left. Plenty: plain text. Running low: a caution-tape label
+// (a WARNING: order more soon). None left: a red label (an ERROR: it can't be used).
+function StockLevel({ stock, low }) {
+  if (stock === 0) {
+    return (
+      <span className="rounded bg-red-700 px-2 py-1 text-sm font-bold text-white">Out of stock</span>
+    );
+  }
+  if (low) {
+    return (
+      <span className="flex items-stretch overflow-hidden rounded bg-tag-100 text-sm font-bold">
+        <span className="caution-tape w-2" aria-hidden="true" />
+        <span className="px-2 py-1">{stock} left, running low</span>
+      </span>
+    );
+  }
+  return <span className="text-sm font-bold">{stock} in stock</span>;
 }

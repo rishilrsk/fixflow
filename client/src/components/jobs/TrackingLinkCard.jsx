@@ -18,8 +18,8 @@ export function TrackingLinkCard({ job }) {
 
   if (!job.trackingToken) {
     return (
-      <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Customer link</h2>
+      <section className="panel p-5 sm:p-6">
+        <h2 className="section-title">Customer link</h2>
         <p className="mt-1 text-sm text-ink-500">This job was created before tracking links existed.</p>
       </section>
     );
@@ -43,21 +43,21 @@ export function TrackingLinkCard({ job }) {
   }
 
   return (
-    <section className="space-y-3 rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Customer link</h2>
-      <p className="text-sm text-ink-600">The customer can follow this repair without an account.</p>
+    <section className="space-y-3 panel p-5 sm:p-6">
+      <h2 className="section-title">Customer link</h2>
+      <p className="text-sm text-ink-600">Send this to the customer. They can follow the repair on their phone, no app or account needed.</p>
       <input
         readOnly
         value={url}
         aria-label="Tracking link"
         onFocus={(event) => event.target.select()}
-        className="block w-full truncate rounded-lg bg-ink-50 px-3 py-2 font-mono text-xs text-ink-700 ring-1 ring-inset ring-ink-200"
+        className="block w-full truncate rounded-md bg-ink-50 px-3 py-2 text-xs text-ink-700 ring-1 ring-inset ring-ink-200"
       />
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={copy}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-900 ring-1 ring-inset ring-ink-300 hover:bg-ink-50"
+          className="inline-flex min-h-11 items-center rounded-md bg-white px-4 text-sm font-bold text-ink-900 ring-1 ring-inset ring-ink-300 hover:ring-ink-500"
         >
           {copied ? 'Copied!' : 'Copy link'}
         </button>
@@ -67,7 +67,7 @@ export function TrackingLinkCard({ job }) {
           href={whatsAppUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-lg bg-[#25D366] px-3 py-2 text-sm font-semibold text-ink-900 hover:brightness-95"
+          className="inline-flex min-h-11 items-center rounded-md bg-[#25D366] px-4 text-sm font-bold text-ink-900 hover:brightness-95"
         >
           Send on WhatsApp
         </a>

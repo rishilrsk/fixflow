@@ -2,20 +2,22 @@
 
 import { Link } from 'react-router';
 import { Logo } from '../components/Logo.jsx';
+import { JobTag } from '../components/jobs/JobTag.jsx';
 
 export default function NotFoundPage() {
   return (
     <main className="grid min-h-dvh place-items-center px-6">
       <div className="text-center">
         <Logo />
-        <p className="mt-10 text-sm font-semibold text-brand-600">404</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">This page doesn't exist</h1>
-        <p className="mt-2 text-sm text-ink-500">The link may be broken, or the page may have moved.</p>
+        {/* A repair tag with no device attached: the page equivalent of a lost tag. */}
+        <JobTag number="404" size="lg" className="mt-12" />
+        <h1 className="mt-5 text-4xl font-bold">This page doesn't exist</h1>
+        <p className="mt-2 text-ink-600">The link may be typed wrong, or the page may have moved.</p>
         <Link
           to="/"
-          className="mt-8 inline-block rounded-lg bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink-700"
+          className="mt-8 inline-flex min-h-11 items-center rounded-md bg-brand-600 px-5 text-sm font-bold text-white hover:bg-brand-700"
         >
-          Back to FixFlow
+          Go to your dashboard
         </Link>
       </div>
     </main>

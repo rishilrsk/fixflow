@@ -63,20 +63,20 @@ export default function ChangePasswordPage() {
   return (
     <>
       {!forced && (
-        <Link to="/" className="mb-6 text-sm font-medium text-ink-500 hover:text-ink-900">
+        <Link to="/" className="mb-6 text-sm font-semibold text-brand-700 hover:underline">
           ← Dashboard
         </Link>
       )}
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="text-4xl font-bold">
         {forced ? `Welcome, ${user.name.split(' ')[0]}` : 'Change your password'}
       </h1>
-      <p className="mt-2 text-sm text-ink-500">
+      <p className="mt-2 text-ink-600">
         {forced
           ? 'Your account was set up with a temporary password. Choose your own to continue; only you will know it.'
           : "You'll stay logged in here. Any other device using your account will be logged out."}
       </p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-6">
         <Alert>{formError}</Alert>
 
         <TextField
@@ -87,6 +87,7 @@ export default function ChangePasswordPage() {
           value={values.currentPassword}
           onChange={handleChange}
           error={fieldErrors.currentPassword}
+          placeholder={forced ? 'The one your shop owner gave you' : 'Your password today'}
           autoFocus
         />
         <TextField
@@ -95,6 +96,7 @@ export default function ChangePasswordPage() {
           type="password"
           autoComplete="new-password"
           hint="At least 8 characters"
+          placeholder="e.g. a short phrase you'll remember"
           value={values.newPassword}
           onChange={handleChange}
           error={fieldErrors.newPassword}
@@ -104,12 +106,13 @@ export default function ChangePasswordPage() {
           name="confirmPassword"
           type="password"
           autoComplete="new-password"
+          placeholder="The same new password"
           value={values.confirmPassword}
           onChange={handleChange}
           error={fieldErrors.confirmPassword}
         />
 
-        <Button type="submit" loading={submitting} className="w-full">
+        <Button type="submit" loading={submitting} className="w-full text-base">
           {submitting ? 'Saving…' : 'Save new password'}
         </Button>
       </form>

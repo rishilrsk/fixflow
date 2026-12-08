@@ -11,6 +11,7 @@ import { addPartToJobRequest, removePartFromJobRequest } from '../../api/jobs.js
 import { toApiError } from '../../api/client.js';
 import { parseWhole } from '../../utils/validators.js';
 import { formatRupees } from '../../utils/format.js';
+import { FieldMessage } from '../ui/TextField.jsx';
 import { Button } from '../ui/Button.jsx';
 import { Alert } from '../ui/Alert.jsx';
 
@@ -39,9 +40,9 @@ export function PartsUsedCard({ job, canWork, onChanged }) {
   if (job.partsUsed.length === 0 && !editable) return null;
 
   return (
-    <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
+    <section className="panel p-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold">Parts used</h2>
+        <h2 className="section-title">Parts used</h2>
         {totalCost > 0 && <p className="text-sm text-ink-500">Cost {formatRupees(totalCost)}</p>}
       </div>
 
@@ -87,7 +88,7 @@ function AddPartForm({ job, onChanged }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  if (loadError) return <p className="mt-3 text-sm text-red-700">Couldn't load your parts list.</p>;
+  if (loadError) return <p className="mt-3 text-sm font-semibold text-red-700">Couldn't load your parts list. Refresh the page to try again.</p>;
   if (data && data.parts.length === 0) {
     return <p className="mt-3 text-sm text-ink-500">Your inventory is empty. The owner adds parts on the Parts page.</p>;
   }
@@ -110,7 +111,7 @@ function AddPartForm({ job, onChanged }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-wrap items-end gap-2 border-t border-ink-100 pt-4">
       <div className="min-w-48 flex-1">
-        <label htmlFor="part" className="mb-1.5 block text-sm font-medium text-ink-700">
+        <label htmlFor="part" className="mb-1.5 block text-sm font-semibold text-ink-900">
           Add a part
         </label>
         <select
@@ -121,7 +122,7 @@ function AddPartForm({ job, onChanged }) {
             setPartId(event.target.value);
             setError('');
           }}
-          className="block w-full rounded-lg bg-white px-3 py-2.5 text-sm ring-1 ring-inset ring-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="field"
         >
           <option value="">{data ? 'Choose a part…' : 'Loading…'}</option>
           {data?.parts.map((part) => (
@@ -131,28 +132,29 @@ function AddPartForm({ job, onChanged }) {
           ))}
         </select>
       </div>
-      <div className="w-20">
-        <label htmlFor="quantity" className="mb-1.5 block text-sm font-medium text-ink-700">
-          Qty
+      <div className="w-24">
+        <label htmlFor="quantity" className="mb-1.5 block text-sm font-semibold text-ink-900">
+          How many
         </label>
         <input
           id="quantity"
           inputMode="numeric"
+          placeholder="e.g. 1"
           value={quantity}
           onChange={(event) => {
             setQuantity(event.target.value);
             setError('');
           }}
-          className="block w-full rounded-lg bg-white px-3 py-2.5 text-sm ring-1 ring-inset ring-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="field"
         />
       </div>
-      <Button type="submit" variant="outline" loading={saving}>
-        Add
+      <Button type="submit" variant="outline" loading={saving} className="min-h-12">
+        Add part
       </Button>
       {error && (
-        <p role="alert" className="w-full text-xs text-red-600">
-          {error}
-        </p>
+        <div className="w-full">
+          <FieldMessage error={error} />
+        </div>
       )}
     </form>
   );

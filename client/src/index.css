@@ -1,32 +1,193 @@
 /* Tailwind v4: one import brings in the whole utility-class system. */
 @import 'tailwindcss';
 
-/* Design tokens: our brand colours and font, available as Tailwind classes
-   (e.g. bg-brand-500, text-ink-900). Change them here and the whole app follows. */
+/* Fonts are npm packages, bundled with our own files: the CSP (font-src 'self')
+   blocks font CDNs like Google Fonts.
+   - Atkinson Hyperlegible Next: made by the Braille Institute so letters that
+     look alike (I l 1, O 0) never get confused. Every word people READ.
+   - Barlow Condensed: narrow and upright, like workshop signs and stamped tags.
+     Headings, job numbers and money. */
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/barlow-condensed/700.css';
+
+/* ── Design tokens ────────────────────────────────────────────────────
+   "Workshop tag" design. Every colour has one job:
+   ink   = text and lines (blue-black ink, like a ballpoint on a job card)
+   brand = actions: buttons, links, focus (anti-static mat teal)
+   tag   = jobs: the yellow paper repair tag. Also the caution tape on warnings.
+   red   = errors and things that can't be undone (Tailwind's own red scale) */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', ui-sans-serif, sans-serif;
 
-  /* Amber: the colour of tool handles and warning tape in a workshop */
-  --color-brand-50: #fffbeb;
-  --color-brand-100: #fef3c7;
-  --color-brand-400: #fbbf24;
-  --color-brand-500: #f59e0b;
-  --color-brand-600: #d97706;
-  --color-brand-700: #b45309;
+  /* Slightly larger small text than Tailwind's default: easier for everyone. */
+  --text-xs: 0.8125rem; /* 13px */
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.9375rem; /* 15px */
+  --text-sm--line-height: 1.4rem;
 
-  /* Warm greys for text and surfaces */
-  --color-ink-50: #fafaf9;
-  --color-ink-100: #f5f5f4;
-  --color-ink-200: #e7e5e4;
-  --color-ink-300: #d6d3d1;
-  --color-ink-500: #78716c;
-  --color-ink-600: #57534e;
-  --color-ink-700: #44403c;
-  --color-ink-900: #1c1917;
+  --color-ink-50: #f3f5f4; /* the work surface (page background) */
+  --color-ink-100: #e8ecea;
+  --color-ink-200: #d6dcda; /* lines */
+  --color-ink-300: #b9c1c0;
+  --color-ink-400: #8a94a0; /* example text in empty fields */
+  --color-ink-500: #5e6878; /* secondary text */
+  --color-ink-600: #465062;
+  --color-ink-700: #313b4d;
+  --color-ink-900: #172033; /* main text */
+
+  --color-brand-50: #e6f3f1;
+  --color-brand-100: #cce7e3;
+  --color-brand-400: #2e9a90;
+  --color-brand-500: #12807a;
+  --color-brand-600: #0e6b66; /* buttons */
+  --color-brand-700: #0a5551; /* links, hover */
+
+  --color-tag-100: #fff6cf;
+  --color-tag-300: #ffe27a;
+  --color-tag-400: #ffd23f; /* the tag */
+  --color-tag-600: #c99a00; /* the tag's edge */
+  --color-tag-900: #5a4500;
+
+  --animate-swing: swing 1.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+
+  @keyframes swing {
+    0% {
+      transform: rotate(-14deg);
+    }
+    35% {
+      transform: rotate(9deg);
+    }
+    65% {
+      transform: rotate(-4deg);
+    }
+    100% {
+      transform: rotate(2deg);
+    }
+  }
 }
 
-body {
-  @apply bg-ink-50 text-ink-900 antialiased;
+@layer base {
+  body {
+    @apply bg-ink-50 font-sans text-ink-900 antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0.005em;
+  }
+  /* One visible focus style for everything you can tab to. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  /* People who turn animations off in their system settings get none. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ── Shared pieces ────────────────────────────────────────────────── */
+
+/* A section heading inside a panel ("Device", "Money"): sentence case, the
+   display font, not a tiny grey all-caps label. */
+@utility section-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--color-ink-900);
+}
+
+/* Every box on a page (job details, money, customer...) uses the same corners,
+   border and background. Spacing inside is set where it's used (p-5 sm:p-6). */
+@utility panel {
+  background: #fff;
+  border: 1px solid var(--color-ink-200);
+  border-radius: 0.5rem;
+}
+
+/* The job number as a yellow paper repair tag: angled corners on the left
+   and a punched hole for the string. Used wherever a job number appears. */
+@utility job-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15em 0.7em 0.15em 1.45em;
+  background: var(--color-tag-400);
+  color: var(--color-ink-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; /* every digit the same width: tags line up */
+  white-space: nowrap;
+  border-radius: 0 0.3em 0.3em 0;
+  clip-path: polygon(0.6em 0, 100% 0, 100% 100%, 0.6em 100%, 0 calc(100% - 0.6em), 0 0.6em);
+  /* the punched hole: a mask makes it a real hole, so whatever is behind
+     the tag (white panel or grey page) shows through */
+  mask: radial-gradient(circle at 0.85em 50%, transparent 0.2em, #000 0.23em);
+}
+
+/* Caution tape: the left edge of every WARNING (not errors, not info).
+   Diagonal yellow and ink stripes, so a warning can't be mistaken for anything else. */
+@utility caution-tape {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-tag-400) 0 8px,
+    var(--color-ink-900) 8px 16px
+  );
+}
+
+/* Every text box, dropdown and big text area looks the same: a tinted field
+   with a thick bottom bar (like the line you write on in a paper form).
+   The bar turns teal while you type, red when something's wrong. */
+@utility field {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--color-ink-900);
+  background: #fbfcfb;
+  border: 1px solid var(--color-ink-200);
+  border-bottom-color: transparent;
+  border-radius: 0.4rem 0.4rem 0.15rem 0.15rem;
+  box-shadow: inset 0 -2px 0 var(--color-ink-600);
+  transition:
+    box-shadow 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+
+  &::placeholder {
+    color: var(--color-ink-400);
+    opacity: 1;
+  }
+  &:hover {
+    background: #fff;
+  }
+  &:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--color-brand-400);
+    border-bottom-color: transparent;
+    box-shadow: inset 0 -3px 0 var(--color-brand-600);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--color-red-300);
+    box-shadow: inset 0 -3px 0 var(--color-red-600);
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 /* The printable job slip (JobSlipPage). A NAMED page: only elements with
@@ -39,4 +200,19 @@ body {
 }
 .job-slip {
   page: slip;
+}
+
+/* Pegboard: the tool wall behind the sign-in pages. Rows of holes. */
+@utility pegboard {
+  background-color: var(--color-ink-900);
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.45) 3px, transparent 3.5px);
+  background-size: 28px 28px;
+}
+
+/* The big repair tag hanging on the pegboard (sign-in pages). Upright, with the
+   two top corners cut off and a real hole for the string. */
+@utility hanging-tag {
+  background: var(--color-tag-400);
+  clip-path: polygon(18% 0, 82% 0, 100% 11%, 100% 100%, 0 100%, 0 11%);
+  mask: radial-gradient(circle at 50% 1.6rem, transparent 0.55rem, #000 0.6rem);
 }

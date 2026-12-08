@@ -9,8 +9,8 @@ export function StatusTimeline({ history }) {
   const entries = history.toReversed();
 
   return (
-    <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="font-semibold">Timeline</h2>
+    <section className="panel p-5 sm:p-6">
+      <h2 className="section-title">Timeline</h2>
       {entries.length === 0 ? (
         <p className="mt-2 text-sm text-ink-500">No history recorded for this job.</p>
       ) : (
@@ -20,14 +20,14 @@ export function StatusTimeline({ history }) {
             <li key={entries.length - index} className="relative">
               <span
                 aria-hidden="true"
-                className={`absolute -left-[25px] top-1 size-2.5 rounded-full ring-4 ring-white ${index === 0 ? 'bg-brand-500' : 'bg-ink-300'}`}
+                className={`absolute -left-[25px] top-1 size-2.5 rounded-full ring-4 ${index === 0 ? 'bg-tag-400 ring-tag-100' : 'bg-ink-300 ring-white'}`}
               />
               <StatusBadge status={entry.status} />
               {entry.note && <p className="mt-1.5 whitespace-pre-line text-sm">{entry.note}</p>}
               <p className="mt-1 text-xs text-ink-500">
                 {/* No staff member when the customer answered the estimate online (D-142). */}
-                {entry.byCustomer ? 'The customer (online)' : (entry.changedBy?.name ?? 'Unknown')} ·{' '}
-                {formatDateTime(entry.at)}
+                {formatDateTime(entry.at)}, by{' '}
+                {entry.byCustomer ? 'the customer (online)' : (entry.changedBy?.name ?? 'unknown')}
               </p>
             </li>
           ))}

@@ -18,21 +18,21 @@ export default function CustomerPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/jobs" className="text-sm font-medium text-ink-500 hover:text-ink-900">
+        <Link to="/jobs" className="text-sm font-semibold text-brand-700 hover:underline">
           ← Jobs
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{customer.name}</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          <a href={`tel:${customer.phone}`} className="hover:underline">
+        <h1 className="mt-2 text-4xl font-bold">{customer.name}</h1>
+        <p className="mt-1 flex flex-wrap gap-x-4 text-ink-600">
+          <a href={`tel:${customer.phone}`} className="font-bold text-ink-900 underline-offset-4 hover:underline">
             {customer.phone}
-          </a>{' '}
-          · Customer since {formatDate(customer.createdAt)}
+          </a>
+          <span>Customer since {formatDate(customer.createdAt)}</span>
         </p>
       </div>
 
-      <section className="overflow-hidden rounded-xl bg-white ring-1 ring-ink-200">
-        <h2 className="border-b border-ink-100 px-4 py-3 text-sm font-semibold sm:px-6">
-          {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'}
+      <section className="panel overflow-hidden">
+        <h2 className="section-title border-b border-ink-100 px-4 py-3 sm:px-5">
+          {jobs.length} {jobs.length === 1 ? 'repair' : 'repairs'} at your shop
         </h2>
         <JobList jobs={jobs} showCustomer={false} />
       </section>

@@ -44,14 +44,14 @@ function StaffManager() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Staff</h1>
-        <p className="mt-1 text-sm text-ink-500">
+        <h1 className="text-4xl font-bold">Staff</h1>
+        <p className="mt-1 text-ink-600">
           Technicians see every job, and move forward only the jobs assigned to them.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="h-fit min-w-0 overflow-hidden rounded-xl bg-white ring-1 ring-ink-200 lg:col-span-2">
+        <section className="h-fit min-w-0 overflow-hidden panel lg:col-span-2">
           <ul className="divide-y divide-ink-100">
             {data.staff.map((member) => (
               <StaffRow key={member._id} member={member} onChanged={upsert} />
@@ -86,18 +86,19 @@ function StaffRow({ member, onChanged }) {
   }
 
   return (
-    <li className="px-4 py-4 sm:px-6">
+    <li className="px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-3">
         {/* min-w-48: on a phone the buttons wrap onto their own line instead of squeezing the name */}
         <div className="min-w-48 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <p className="flex flex-wrap items-center gap-2 font-bold">
             {member.name}
             <Tag tone={isOwner ? 'dark' : 'plain'}>{isOwner ? 'Owner' : 'Technician'}</Tag>
             {!member.isActive && <Tag tone="red">Deactivated</Tag>}
             {member.isActive && member.mustChangePassword && <Tag tone="amber">Temporary password</Tag>}
           </p>
-          <p className="mt-0.5 truncate text-xs text-ink-500">
-            {member.email} · {member.lastLoginAt ? `last login ${formatDate(member.lastLoginAt)}` : 'never logged in'}
+          <p className="mt-0.5 truncate text-sm text-ink-600">{member.email}</p>
+          <p className="text-xs text-ink-500">
+            {member.lastLoginAt ? `Last logged in ${formatDate(member.lastLoginAt)}` : 'Has not logged in yet'}
           </p>
         </div>
 
@@ -157,13 +158,14 @@ function ResetPasswordForm({ member, onDone }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-wrap items-start gap-2 rounded-lg bg-ink-50 p-4">
+    <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-wrap items-start gap-2 rounded-md bg-ink-50 p-4">
       <TextField
         label={`New temporary password for ${member.name}`}
         name="temporaryPassword"
         type="password"
         autoComplete="new-password"
         hint="They'll be logged out everywhere and must choose their own at next login."
+        placeholder="e.g. welcome-1234"
         value={password}
         onChange={(event) => {
           setPassword(event.target.value);
@@ -173,8 +175,8 @@ function ResetPasswordForm({ member, onDone }) {
         className="min-w-0 flex-1"
         autoFocus
       />
-      <Button type="submit" loading={saving} className="mt-7">
-        Save
+      <Button type="submit" loading={saving} className="mt-[1.85rem] min-h-12">
+        Save password
       </Button>
     </form>
   );
@@ -223,24 +225,24 @@ function AddStaffForm({ onAdded }) {
   }
 
   return (
-    <section className="h-fit rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="font-semibold">Add a technician</h2>
-      <p className="mt-1 text-sm text-ink-500">
+    <section className="h-fit panel p-5 sm:p-6">
+      <h2 className="section-title">Add a technician</h2>
+      <p className="mt-1 text-sm text-ink-600">
         Tell them the temporary password in person. They'll choose their own when they first log in.
       </p>
       <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
         <Alert>{formError}</Alert>
         {added && (
-          <p role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 ring-1 ring-inset ring-green-200">
-            {added}
-          </p>
+          <Alert tone="success">{added}</Alert>
         )}
-        <TextField label="Name" name="name" value={values.name} onChange={handleChange} error={fieldErrors.name} />
+        <TextField label="Name" name="name" placeholder="e.g. Arun Prakash" value={values.name} onChange={handleChange} error={fieldErrors.name} />
         <TextField
           label="Email"
           name="email"
           type="email"
           autoComplete="off"
+          placeholder="e.g. arun@ravimobilecare.in"
+          hint={fieldErrors.email ? undefined : 'They log in with this.'}
           value={values.email}
           onChange={handleChange}
           error={fieldErrors.email}
@@ -250,7 +252,8 @@ function AddStaffForm({ onAdded }) {
           name="temporaryPassword"
           type="password"
           autoComplete="new-password"
-          hint="At least 8 characters"
+          hint="At least 8 characters. Only for their first login."
+          placeholder="e.g. welcome-1234"
           value={values.temporaryPassword}
           onChange={handleChange}
           error={fieldErrors.temporaryPassword}
@@ -266,10 +269,10 @@ function AddStaffForm({ onAdded }) {
 const TAG_TONES = {
   plain: 'bg-ink-100 text-ink-700',
   dark: 'bg-ink-900 text-white',
-  red: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
-  amber: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200',
+  red: 'bg-red-700 text-white',
+  amber: 'bg-tag-300 text-ink-900',
 };
 
 function Tag({ tone, children }) {
-  return <span className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${TAG_TONES[tone]}`}>{children}</span>;
+  return <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${TAG_TONES[tone]}`}>{children}</span>;
 }

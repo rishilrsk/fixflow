@@ -28,10 +28,10 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-ink-500">{shop?.name}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="text-4xl font-bold">
             {greeting()}, {firstName}
           </h1>
+          <p className="mt-1 text-ink-600">Here are the latest repairs at {shop?.name}.</p>
         </div>
         <NewJobLink />
       </div>
@@ -41,10 +41,13 @@ export default function DashboardPage() {
             one-line (truncated) job rows would push it wider than a phone screen. */}
         <section className="min-w-0 lg:col-span-2">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="font-semibold">Recent jobs</h2>
+            <h2 className="section-title">Recent jobs</h2>
             {data?.total > 0 && (
-              <Link to="/jobs" className="text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">
-                All {data.total} jobs →
+              <Link
+                to="/jobs"
+                className="text-sm font-bold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-600"
+              >
+                See all {data.total} jobs
               </Link>
             )}
           </div>
@@ -55,35 +58,39 @@ export default function DashboardPage() {
           ) : data.total === 0 ? (
             <EmptyJobs />
           ) : (
-            <div className="overflow-hidden rounded-xl bg-white ring-1 ring-ink-200">
+            <div className="panel overflow-hidden">
               <JobList jobs={data.jobs.slice(0, RECENT_COUNT)} />
             </div>
           )}
         </section>
 
         {/* Shop card */}
-        <section className="h-fit rounded-xl bg-ink-900 p-6 text-white sm:p-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">Shop</p>
-          <h2 className="mt-2 text-lg font-semibold">{shop?.name}</h2>
-          <dl className="mt-6 space-y-4 text-sm">
-            <div>
-              <dt className="text-ink-300">Phone</dt>
-              <dd className="mt-0.5">{shop?.phone || 'Not added yet'}</dd>
+        <section className="h-fit">
+          <h2 className="section-title mb-3">Your shop</h2>
+          <div className="panel overflow-hidden">
+            <div className="pegboard px-5 py-4 text-white">
+              <p className="font-display text-2xl font-bold leading-tight">{shop?.name}</p>
+              <p className="mt-0.5 text-sm text-ink-200">{shop?.phone || 'No phone number added'}</p>
             </div>
-            <div>
-              <dt className="text-ink-300">{user?.role === 'owner' ? 'Owner' : 'Technician'}</dt>
-              <dd className="mt-0.5">{user?.name}</dd>
-            </div>
-            <div>
-              <dt className="text-ink-300">Login email</dt>
-              <dd className="mt-0.5 break-all">{user?.email}</dd>
-            </div>
-            <div>
-              <Link to="/change-password" className="font-semibold text-brand-400 underline-offset-4 hover:underline">
-                Change password
+            <dl className="space-y-4 p-5 text-sm">
+              <div>
+                <dt className="text-ink-500">You are the</dt>
+                <dd className="font-bold">{user?.role === 'owner' ? 'Owner' : 'Technician'}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-500">You log in with</dt>
+                <dd className="break-all font-bold">{user?.email}</dd>
+              </div>
+            </dl>
+            <div className="border-t border-ink-100 px-5 py-4">
+              <Link
+                to="/change-password"
+                className="text-sm font-bold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-600"
+              >
+                Change your password
               </Link>
             </div>
-          </dl>
+          </div>
         </section>
       </div>
     </div>

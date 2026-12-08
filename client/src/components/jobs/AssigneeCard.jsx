@@ -32,8 +32,8 @@ export function AssigneeCard({ job, onChanged }) {
   }
 
   return (
-    <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Assigned to</h2>
+    <section className="panel p-5 sm:p-6">
+      <h2 className="section-title">Assigned to</h2>
       {error && (
         <div className="mt-3">
           <Alert>{error}</Alert>
@@ -43,7 +43,7 @@ export function AssigneeCard({ job, onChanged }) {
         <OwnerPicker job={job} saving={saving} onPick={assign} />
       ) : (
         <>
-          <p className="mt-1 font-semibold">{job.assignedTo?.name ?? 'Nobody yet'}</p>
+          <p className="mt-1 font-bold">{job.assignedTo?.name ?? 'Nobody yet'}</p>
           {!job.assignedTo && (
             <Button variant="outline" className="mt-4 w-full" loading={saving} onClick={() => assign(user._id)}>
               Assign to me
@@ -60,7 +60,7 @@ function OwnerPicker({ job, saving, onPick }) {
   const { data, error } = useApi('/staff');
   const current = job.assignedTo?._id ?? '';
 
-  if (error) return <p className="mt-1 text-sm text-red-700">Couldn't load your staff list.</p>;
+  if (error) return <p className="mt-1 text-sm font-semibold text-red-700">Couldn't load your staff list. Refresh the page to try again.</p>;
 
   // Active staff, plus the current assignee even if they've since been
   // deactivated, so the dropdown still shows the truth.
@@ -76,7 +76,7 @@ function OwnerPicker({ job, saving, onPick }) {
         value={current}
         disabled={!data || saving}
         onChange={(event) => onPick(event.target.value || null)} // "" = Unassigned → null
-        className="mt-2 block w-full rounded-lg bg-white px-3 py-2.5 text-sm ring-1 ring-inset ring-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
+        className="field mt-2"
       >
         <option value="">Unassigned</option>
         {/* Before the list arrives, still show the current name rather than "Unassigned". */}

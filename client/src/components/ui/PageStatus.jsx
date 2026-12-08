@@ -7,7 +7,7 @@ export function PageLoading() {
   return (
     <div className="flex items-center justify-center gap-3 py-24 text-ink-500" role="status">
       <Spinner />
-      <span className="text-sm">Loading…</span>
+      <span>Loading…</span>
     </div>
   );
 }
@@ -17,11 +17,14 @@ export function PageError({ error, notFoundText = 'This page' }) {
   const missing = error.status === 404 || error.status === 400;
   return (
     <div className="py-24 text-center">
-      <h1 className="text-lg font-semibold">{missing ? `${notFoundText} doesn't exist` : 'Something went wrong'}</h1>
-      <p className="mt-1 text-sm text-ink-500">
-        {missing ? 'It may have been typed wrong, or it belongs to another shop.' : error.message}
+      <h1 className="text-3xl font-bold">{missing ? `${notFoundText} doesn't exist` : 'Something went wrong'}</h1>
+      <p className="mt-1 text-ink-600">
+        {missing ? 'The link may be typed wrong, or it belongs to another shop.' : error.message}
       </p>
-      <Link to="/jobs" className="mt-6 inline-block text-sm font-semibold underline-offset-4 hover:underline">
+      <Link
+        to="/jobs"
+        className="mt-6 inline-block font-bold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-600"
+      >
         Back to jobs
       </Link>
     </div>

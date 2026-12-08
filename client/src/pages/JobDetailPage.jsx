@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 
 import { useApi } from '../hooks/useApi.js';
 import { StatusBadge } from '../components/jobs/StatusBadge.jsx';
+import { JobTag } from '../components/jobs/JobTag.jsx';
 import { StatusActions } from '../components/jobs/StatusActions.jsx';
 import { StatusTimeline } from '../components/jobs/StatusTimeline.jsx';
 import { TrackingLinkCard } from '../components/jobs/TrackingLinkCard.jsx';
@@ -25,19 +26,28 @@ export default function JobDetailPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/jobs" className="text-sm font-medium text-ink-500 hover:text-ink-900">
+        <Link to="/jobs" className="text-sm font-semibold text-brand-700 hover:underline">
           ← Jobs
         </Link>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-2xl font-semibold tracking-tight">{job.jobNumber}</h1>
-          <StatusBadge status={job.status} />
-        </div>
-        <p className="mt-1 text-sm text-ink-500">
-          Received {formatDateTime(job.createdAt)} ·{' '}
-          <Link to={`/jobs/${job._id}/slip`} className="font-semibold text-brand-700 hover:underline">
+        {/* The job number is the tag; the heading is the device, the thing on the bench. */}
+        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <JobTag number={job.jobNumber} size="lg" />
+            <div>
+              <h1 className="text-3xl font-bold leading-tight">{deviceName(job.device)}</h1>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
+                <StatusBadge status={job.status} />
+                <span>Received {formatDateTime(job.createdAt)}</span>
+              </p>
+            </div>
+          </div>
+          <Link
+            to={`/jobs/${job._id}/slip`}
+            className="inline-flex min-h-11 items-center rounded-md bg-white px-4 text-sm font-bold text-ink-900 ring-1 ring-inset ring-ink-300 hover:ring-ink-500"
+          >
             Print slip
           </Link>
-        </p>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -54,32 +64,37 @@ export default function JobDetailPage() {
             onChanged={setData}
           />
 
-          <section className="space-y-6 rounded-xl bg-white p-6 ring-1 ring-ink-200">
-            <div>
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Device</h2>
-              <p className="mt-1 text-lg font-semibold">{deviceName(job.device)}</p>
-              <p className="text-sm capitalize text-ink-500">{job.device.type}</p>
-              {job.device.serial && <p className="mt-1 font-mono text-sm text-ink-600">Serial: {job.device.serial}</p>}
-            </div>
-            <div>
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Problem</h2>
-              {/* whitespace-pre-line keeps the line breaks the technician typed */}
-              <p className="mt-1 whitespace-pre-line text-sm">{job.problem}</p>
-            </div>
-            <div>
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Accessories handed over</h2>
-              {job.accessories.length > 0 ? (
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {job.accessories.map((item) => (
-                    <li key={item} className="rounded-md bg-ink-100 px-2 py-1 text-xs font-medium text-ink-700">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-sm text-ink-500">None</p>
+          <section className="panel p-5 sm:p-6">
+            <h2 className="section-title">What the customer brought in</h2>
+            <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-[10rem_1fr]">
+              <dt className="text-sm text-ink-500">Device</dt>
+              <dd className="font-bold">
+                {deviceName(job.device)} <span className="font-normal capitalize text-ink-600">({job.device.type})</span>
+              </dd>
+              {job.device.serial && (
+                <>
+                  <dt className="text-sm text-ink-500">Serial / IMEI</dt>
+                  <dd className="tracking-wide">{job.device.serial}</dd>
+                </>
               )}
-            </div>
+              <dt className="text-sm text-ink-500">Problem</dt>
+              {/* whitespace-pre-line keeps the line breaks the technician typed */}
+              <dd className="whitespace-pre-line">{job.problem}</dd>
+              <dt className="text-sm text-ink-500">Accessories</dt>
+              <dd>
+                {job.accessories.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2">
+                    {job.accessories.map((item) => (
+                      <li key={item} className="rounded bg-ink-100 px-2 py-0.5 text-sm font-semibold text-ink-700">
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="text-ink-500">None</span>
+                )}
+              </dd>
+            </dl>
           </section>
 
           <PartsUsedCard job={job} canWork={canChangeStatus} onChanged={setData} />
@@ -89,17 +104,17 @@ export default function JobDetailPage() {
           <AssigneeCard job={job} onChanged={setData} />
           <BillingCard job={job} billing={billing} canWork={canChangeStatus} onChanged={setData} />
 
-          <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Customer</h2>
-            <p className="mt-1 font-semibold">{job.customer.name}</p>
-            <a href={`tel:${job.customer.phone}`} className="text-sm text-ink-600 hover:underline">
+          <section className="panel p-5 sm:p-6">
+            <h2 className="section-title">Customer</h2>
+            <p className="mt-1 font-bold">{job.customer.name}</p>
+            <a href={`tel:${job.customer.phone}`} className="text-ink-700 underline-offset-4 hover:underline">
               {job.customer.phone}
             </a>
             <Link
               to={`/customers/${job.customer._id}`}
-              className="mt-4 block text-sm font-semibold text-brand-700 underline-offset-4 hover:underline"
+              className="mt-4 block text-sm font-bold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-600"
             >
-              View customer history →
+              See all their repairs
             </Link>
           </section>
 

@@ -55,11 +55,11 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
-      <p className="mt-2 text-sm text-ink-500">Log in to see your shop's repair board.</p>
+      <h1 className="text-4xl font-bold">Log in to your shop</h1>
+      <p className="mt-2 text-ink-600">See every repair on your bench, and what to do next.</p>
 
       {/* noValidate: we show our own consistent messages instead of the browser's pop-ups */}
-      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-6">
         <Alert>{formError}</Alert>
 
         <TextField
@@ -70,6 +70,7 @@ export default function LoginPage() {
           value={values.email}
           onChange={handleChange}
           error={fieldErrors.email}
+          placeholder="e.g. ravi@ravimobilecare.in"
           autoFocus
         />
         <TextField
@@ -77,22 +78,29 @@ export default function LoginPage() {
           name="password"
           type="password"
           autoComplete="current-password"
+          placeholder="Your password"
           value={values.password}
           onChange={handleChange}
           error={fieldErrors.password}
         />
 
-        <Button type="submit" loading={submitting} className="w-full">
+        <Button type="submit" loading={submitting} className="w-full text-base">
           {submitting ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-ink-500">
-        New to FixFlow?{' '}
-        <Link to="/register" className="font-semibold text-ink-900 underline-offset-4 hover:underline">
+      <div className="mt-10 border-t border-ink-200 pt-6">
+        <p className="font-semibold">New to FixFlow?</p>
+        <p className="mt-0.5 text-sm text-ink-600">
+          Setting up your shop takes a minute. Technicians don't sign up: the shop owner adds them.
+        </p>
+        <Link
+          to="/register"
+          className="mt-3 inline-block font-bold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-600"
+        >
           Set up your shop
         </Link>
-      </p>
+      </div>
     </>
   );
 }

@@ -49,12 +49,13 @@ export default function JobSlipPage() {
             {shop?.phone && <p>Phone: {shop.phone}</p>}
           </div>
           <div className="text-right">
-            <p className="font-mono text-xl font-bold">{job.jobNumber}</p>
+            <p className="font-display text-3xl font-bold">{job.jobNumber}</p>
             <p>Received {formatDate(job.createdAt)}</p>
           </div>
         </header>
 
-        <div className="flex gap-4">
+        {/* Side by side on paper and wide screens; QR below the details on a phone. */}
+        <div className="flex flex-col gap-4 sm:flex-row print:flex-row">
           <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt className="font-semibold">Customer</dt>
             <dd>
@@ -67,7 +68,7 @@ export default function JobSlipPage() {
             {job.device.serial && (
               <>
                 <dt className="font-semibold">Serial</dt>
-                <dd className="font-mono">{job.device.serial}</dd>
+                <dd className="tracking-wide">{job.device.serial}</dd>
               </>
             )}
             <dt className="font-semibold">Accessories</dt>
@@ -94,7 +95,7 @@ export default function JobSlipPage() {
         <div className="border-t-2 border-dashed border-black pt-3">
           <p className="text-xs">✂ Device tag: keep with the device</p>
           <div className="mt-1 flex items-baseline justify-between gap-4">
-            <p className="font-mono text-2xl font-bold">{job.jobNumber}</p>
+            <p className="font-display text-4xl font-bold">{job.jobNumber}</p>
             <p className="truncate">
               {deviceName(job.device)} · {job.customer.name}
             </p>

@@ -25,10 +25,10 @@ export function AppLayout() {
             <Logo compact />
           </Link>
 
-          <span className="hidden h-6 w-px bg-ink-200 sm:block" aria-hidden="true" />
-          <span className="hidden truncate text-sm font-medium text-ink-600 sm:block">{shop?.name}</span>
+          <span className="hidden h-6 w-px bg-ink-200 lg:block" aria-hidden="true" />
+          <span className="hidden max-w-40 truncate text-sm font-semibold text-ink-600 lg:block">{shop?.name}</span>
 
-          <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Main">
+          <nav className="flex h-full items-stretch gap-0.5 sm:ml-2 sm:gap-1" aria-label="Main">
             <HeaderLink to="/" end>
               Dashboard
             </HeaderLink>
@@ -39,18 +39,18 @@ export function AppLayout() {
 
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium leading-tight">{user?.name}</p>
+              <p className="text-sm font-bold leading-tight">{user?.name}</p>
               <p className="text-xs capitalize text-ink-500">{user?.role}</p>
             </div>
             <Avatar name={user?.name} />
-            <Button variant="ghost" onClick={handleLogout} loading={loggingOut} className="whitespace-nowrap">
+            <Button variant="ghost" onClick={handleLogout} loading={loggingOut} className="whitespace-nowrap !px-2 sm:!px-4">
               Log out
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <Outlet />
       </main>
     </div>
@@ -59,11 +59,16 @@ export function AppLayout() {
 
 // NavLink knows whether its page is open, and adds aria-current="page" for screen readers.
 // `end` on "/" stops it matching every URL (every path starts with "/").
+// The open page gets a thick yellow bar along the bottom of the header.
 function HeaderLink(props) {
   return (
     <NavLink
       className={({ isActive }) =>
-        `rounded-lg px-2 py-2 text-sm font-medium sm:px-3 ${isActive ? 'bg-ink-100 text-ink-900' : 'text-ink-500 hover:text-ink-900'}`
+        `flex items-center px-1.5 text-[0.875rem] font-bold transition-colors sm:px-3 sm:text-sm ${
+          isActive
+            ? 'text-ink-900 shadow-[inset_0_-4px_0_var(--color-tag-400)]'
+            : 'text-ink-500 hover:text-ink-900 hover:shadow-[inset_0_-4px_0_var(--color-ink-200)]'
+        }`
       }
       {...props}
     />
@@ -81,7 +86,7 @@ function Avatar({ name = '' }) {
   return (
     <span
       aria-hidden="true"
-      className="hidden size-9 place-items-center rounded-full sm:grid bg-brand-100 text-sm font-semibold text-brand-700"
+      className="hidden size-9 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white sm:grid"
     >
       {initials || '?'}
     </span>

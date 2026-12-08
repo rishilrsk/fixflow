@@ -5,13 +5,15 @@
 // steps, so this file holds words and colours, never rules.
 
 export const STATUS = {
-  RECEIVED: { label: 'Received', className: 'bg-sky-50 text-sky-700 ring-sky-200' },
-  DIAGNOSING: { label: 'Diagnosing', className: 'bg-violet-50 text-violet-700 ring-violet-200' },
-  AWAITING_APPROVAL: { label: 'Awaiting approval', className: 'bg-amber-50 text-amber-800 ring-amber-200' },
-  IN_REPAIR: { label: 'In repair', className: 'bg-blue-50 text-blue-700 ring-blue-200' },
-  WAITING_FOR_PARTS: { label: 'Waiting for parts', className: 'bg-orange-50 text-orange-700 ring-orange-200' },
-  READY_FOR_PICKUP: { label: 'Ready for pickup', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  RETURN_UNREPAIRED: { label: 'Return unrepaired', className: 'bg-rose-50 text-rose-700 ring-rose-200' },
+  // Colour families: blue = just in / checking, amber = waiting on someone,
+  // teal = being worked on, green = ready, rose = going back unrepaired.
+  RECEIVED: { label: 'Received', className: 'bg-sky-50 text-sky-800 ring-sky-200' },
+  DIAGNOSING: { label: 'Diagnosing', className: 'bg-indigo-50 text-indigo-800 ring-indigo-200' },
+  AWAITING_APPROVAL: { label: 'Awaiting approval', className: 'bg-amber-50 text-amber-900 ring-amber-300' },
+  IN_REPAIR: { label: 'In repair', className: 'bg-brand-50 text-brand-700 ring-brand-100' },
+  WAITING_FOR_PARTS: { label: 'Waiting for parts', className: 'bg-amber-50 text-amber-900 ring-amber-300' },
+  READY_FOR_PICKUP: { label: 'Ready for pickup', className: 'bg-emerald-50 text-emerald-800 ring-emerald-300' },
+  RETURN_UNREPAIRED: { label: 'Return unrepaired', className: 'bg-rose-50 text-rose-800 ring-rose-200' },
   DELIVERED: { label: 'Delivered', className: 'bg-ink-100 text-ink-700 ring-ink-200' },
   CANCELLED: { label: 'Cancelled', className: 'bg-ink-100 text-ink-500 ring-ink-200 line-through' },
 };
@@ -54,13 +56,27 @@ export const TABS = [
 export const CUSTOMER_TEXT = {
   RECEIVED: "We've received your device.",
   DIAGNOSING: 'A technician is checking what needs fixing.',
-  AWAITING_APPROVAL: 'Your repair estimate is ready. Please approve or decline it below.',
+  AWAITING_APPROVAL: 'Your repair price is ready. Tell the shop below whether to go ahead.',
   IN_REPAIR: 'Your device is being repaired.',
   WAITING_FOR_PARTS: "We're waiting for a part to arrive.",
   READY_FOR_PICKUP: 'Your device is ready! You can collect it from the shop.',
   RETURN_UNREPAIRED: 'Your device was not repaired and is ready to collect.',
   DELIVERED: 'Collected. Thank you!',
   CANCELLED: 'This repair was cancelled.',
+};
+
+// The tracking page's history, in the customer's words (not shop words like
+// "Diagnosing" or "Return unrepaired").
+export const CUSTOMER_STEP = {
+  RECEIVED: 'Device received',
+  DIAGNOSING: 'Checking what needs fixing',
+  AWAITING_APPROVAL: 'Price sent to you',
+  IN_REPAIR: 'Repair started',
+  WAITING_FOR_PARTS: 'Waiting for a part',
+  READY_FOR_PICKUP: 'Ready to collect',
+  RETURN_UNREPAIRED: 'Not repaired, ready to collect',
+  DELIVERED: 'Collected',
+  CANCELLED: 'Cancelled',
 };
 
 // The simple progress bar on the tracking page: 5 steps the customer understands.

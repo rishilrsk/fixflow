@@ -101,39 +101,41 @@ export default function NewJobPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link to="/jobs" className="text-sm font-medium text-ink-500 hover:text-ink-900">
+      <Link to="/jobs" className="text-sm font-semibold text-brand-700 hover:underline">
         ← Jobs
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">New job</h1>
-      <p className="mt-1 text-sm text-ink-500">Log a device the customer is handing over.</p>
+      <h1 className="mt-2 text-4xl font-bold">New job</h1>
+      <p className="mt-1 text-ink-600">
+        Fill this in while the customer is at the counter. You'll get a job number to write on the device.
+      </p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
         <Alert>{formError}</Alert>
 
-        <Section title="Customer">
+        <Section step={1} title="Who is the customer?">
           <TextField
-            label="Phone"
+            label="Phone number"
             name="phone"
             type="tel"
             inputMode="tel"
-            placeholder="98765 43210"
+            placeholder="e.g. 98765 43210"
             value={values.phone}
             onChange={handleChange}
             onBlur={handlePhoneBlur}
             error={fieldErrors.phone}
-            hint={lookup.loading ? 'Checking for an existing customer…' : undefined}
+            hint={lookup.loading ? 'Checking for an existing customer…' : 'We check whether they have been here before.'}
             autoFocus
           />
           {returningCustomer ? (
-            <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm ring-1 ring-inset ring-emerald-200" role="status">
-              <p className="font-semibold text-emerald-900">Returning customer: {returningCustomer.name}</p>
-              <p className="mt-0.5 text-emerald-800">This job will be added to their history.</p>
-            </div>
+            <Alert tone="success" title={`Returning customer: ${returningCustomer.name}`}>
+              This job will be added to their history.
+            </Alert>
           ) : (
             <TextField
               label="Name"
               name="name"
               autoComplete="off"
+              placeholder="e.g. Priya Sharma"
               value={values.name}
               onChange={handleChange}
               error={fieldErrors.name}
@@ -141,17 +143,18 @@ export default function NewJobPage() {
           )}
         </Section>
 
-        <Section title="Device">
+        <Section step={2} title="What device is it?">
           <fieldset>
-            <legend className="mb-1.5 block text-sm font-medium text-ink-700">Type</legend>
+            <legend className="mb-1.5 block text-sm font-semibold text-ink-900">Type</legend>
             {/* Radio buttons styled as a segmented control: still real radios, so
                 keyboard arrows and screen readers work. */}
             <div className="grid grid-cols-4 gap-2">
               {DEVICE_TYPES.map((option) => (
                 <label
                   key={option.value}
-                  className="cursor-pointer rounded-lg px-3 py-2 text-center text-sm font-medium ring-1 ring-inset ring-ink-300
-                    has-checked:bg-ink-900 has-checked:text-white has-checked:ring-ink-900
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-white px-2 text-center text-sm font-bold
+                    text-ink-700 ring-1 ring-inset ring-ink-300 transition-colors hover:ring-ink-500
+                    has-checked:bg-brand-600 has-checked:text-white has-checked:ring-brand-600
                     has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500"
                 >
                   <input
@@ -168,25 +171,27 @@ export default function NewJobPage() {
             </div>
           </fieldset>
           <div className="grid gap-5 sm:grid-cols-2">
-            <TextField label="Brand" name="brand" placeholder="Samsung" value={values.brand} onChange={handleChange} error={fieldErrors.brand} />
-            <TextField label="Model" name="model" placeholder="Galaxy S21" value={values.model} onChange={handleChange} error={fieldErrors.model} />
+            <TextField label="Brand" name="brand" placeholder="e.g. Samsung" value={values.brand} onChange={handleChange} error={fieldErrors.brand} />
+            <TextField label="Model" name="model" placeholder="e.g. Galaxy S21" value={values.model} onChange={handleChange} error={fieldErrors.model} />
           </div>
           <TextField
-            label="Serial / IMEI (optional)"
+            label="Serial number or IMEI (optional)"
             name="serial"
+            placeholder="e.g. 356938035643809"
+            hint={fieldErrors.serial ? undefined : 'On phones, dial *#06# to see the IMEI.'}
             value={values.serial}
             onChange={handleChange}
             error={fieldErrors.serial}
           />
         </Section>
 
-        <Section title="Repair">
+        <Section step={3} title="What's wrong with it?">
           <TextField
-            label="Problem"
+            label="Problem, in the customer's words"
             name="problem"
             type="textarea"
             rows={4}
-            placeholder="Screen cracked after a fall; touch works on the left half only."
+            placeholder="e.g. Screen cracked after a fall. Touch works on the left half only."
             value={values.problem}
             onChange={handleChange}
             error={fieldErrors.problem}
@@ -194,19 +199,22 @@ export default function NewJobPage() {
           <TextField
             label="Accessories handed over (optional)"
             name="accessories"
-            placeholder="Charger, back cover"
+            placeholder="e.g. Charger, back cover, SIM card"
             value={values.accessories}
             onChange={handleChange}
             error={fieldErrors.accessories}
-            hint={fieldErrors.accessories ? undefined : 'Separate with commas.'}
+            hint={fieldErrors.accessories ? undefined : 'Separate with commas. Printed on the slip, so nothing is disputed at pickup.'}
           />
         </Section>
 
-        <div className="flex justify-end gap-3">
-          <Link to="/jobs" className="rounded-lg px-4 py-2.5 text-sm font-semibold text-ink-600 hover:bg-ink-100">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <Link
+            to="/jobs"
+            className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-bold text-ink-600 hover:bg-ink-100 hover:text-ink-900"
+          >
             Cancel
           </Link>
-          <Button type="submit" variant="accent" loading={submitting}>
+          <Button type="submit" variant="accent" loading={submitting} className="px-6 text-base">
             {submitting ? 'Saving…' : 'Create job'}
           </Button>
         </div>
@@ -215,10 +223,17 @@ export default function NewJobPage() {
   );
 }
 
-function Section({ title, children }) {
+// One numbered part of the form. The numbers are real: the form is filled in
+// this order at the counter (customer, then device, then the fault).
+function Section({ step, title, children }) {
   return (
-    <section className="space-y-5 rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="font-semibold">{title}</h2>
+    <section className="panel space-y-5 p-5 sm:p-6">
+      <h2 className="flex items-center gap-3 font-display text-2xl font-semibold">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tag-400 text-lg font-bold" aria-hidden="true">
+          {step}
+        </span>
+        {title}
+      </h2>
       {children}
     </section>
   );

@@ -1,8 +1,8 @@
 // RegisterPage: creates a shop and its owner account in one step.
 // Same pattern as LoginPage: controlled inputs → browser check → API → redirect.
 
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useOutletContext } from 'react-router';
 
 import { useAuth } from '../hooks/useAuth.js';
 import { toApiError } from '../api/client.js';
@@ -20,6 +20,13 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // From AuthLayout: writes the shop name onto the hanging tag as it's typed.
+  const { setShopName } = useOutletContext();
+  useEffect(() => {
+    setShopName(values.shopName);
+  }, [values.shopName, setShopName]);
+  useEffect(() => () => setShopName(''), [setShopName]); // leaving the page: blank tag again
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -52,19 +59,22 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Set up your shop</h1>
-      <p className="mt-2 text-sm text-ink-500">Takes a minute. You'll be the owner account.</p>
+      <h1 className="text-4xl font-bold">Set up your shop</h1>
+      <p className="mt-2 text-ink-600">
+        Takes a minute. You'll be the shop owner: you can add your technicians afterwards.
+      </p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
         <Alert>{formError}</Alert>
 
         <fieldset className="space-y-5">
-          <legend className="sr-only">Shop details</legend>
+          <legend className="mb-4 font-display text-xl font-semibold">Your shop</legend>
           <TextField
             label="Shop name"
             name="shopName"
             autoComplete="organization"
-            placeholder="Ravi Mobile Care"
+            placeholder="e.g. Ravi Mobile Care"
+            hint="Printed on job slips and shown to your customers."
             value={values.shopName}
             onChange={handleChange}
             error={fieldErrors.shopName}
@@ -75,20 +85,22 @@ export default function RegisterPage() {
             name="shopPhone"
             type="tel"
             autoComplete="tel"
+            placeholder="e.g. 98400 12345"
             value={values.shopPhone}
             onChange={handleChange}
             error={fieldErrors.shopPhone}
           />
         </fieldset>
 
-        <div className="border-t border-ink-200" />
+        <hr className="border-ink-200" />
 
         <fieldset className="space-y-5">
-          <legend className="sr-only">Your account</legend>
+          <legend className="mb-4 font-display text-xl font-semibold">Your login</legend>
           <TextField
             label="Your name"
             name="ownerName"
             autoComplete="name"
+            placeholder="e.g. Ravi Kumar"
             value={values.ownerName}
             onChange={handleChange}
             error={fieldErrors.ownerName}
@@ -98,15 +110,18 @@ export default function RegisterPage() {
             name="email"
             type="email"
             autoComplete="email"
+            placeholder="e.g. ravi@ravimobilecare.in"
             value={values.email}
             onChange={handleChange}
             error={fieldErrors.email}
+            hint="You'll log in with this."
           />
           <TextField
             label="Password"
             name="password"
             type="password"
             autoComplete="new-password"
+            placeholder="e.g. a short phrase you'll remember"
             value={values.password}
             onChange={handleChange}
             error={fieldErrors.password}
@@ -114,14 +129,14 @@ export default function RegisterPage() {
           />
         </fieldset>
 
-        <Button type="submit" variant="accent" loading={submitting} className="w-full">
+        <Button type="submit" loading={submitting} className="w-full text-base">
           {submitting ? 'Creating your shop…' : 'Create shop'}
         </Button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-ink-500">
-        Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-ink-900 underline-offset-4 hover:underline">
+      <p className="mt-8 border-t border-ink-200 pt-6 text-sm text-ink-600">
+        Already set up?{' '}
+        <Link to="/login" className="font-bold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-600">
           Log in
         </Link>
       </p>

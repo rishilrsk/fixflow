@@ -35,15 +35,15 @@ export function BillingCard({ job, billing, canWork, onChanged }) {
   }
 
   return (
-    <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Money</h2>
+    <section className="panel p-5 sm:p-6">
+      <h2 className="section-title">Money</h2>
 
       {!estimate ? (
-        <p className="mt-1 text-sm text-ink-500">No quote yet. You'll enter one when the diagnosis is done.</p>
+        <p className="mt-1 text-sm text-ink-600">No price yet. You'll enter one when the diagnosis is done.</p>
       ) : (
         <>
           <div className="mt-1 flex items-baseline justify-between gap-3">
-            <p className="text-2xl font-semibold">{formatRupees(estimate.amount)}</p>
+            <p className="font-display text-4xl font-bold">{formatRupees(estimate.amount)}</p>
             <QuoteState job={job} billing={billing} />
           </div>
           {estimate.details && <p className="mt-1 text-sm text-ink-600">{estimate.details}</p>}
@@ -54,11 +54,11 @@ export function BillingCard({ job, billing, canWork, onChanged }) {
         <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-ink-100 pt-4 text-sm">
           <div>
             <dt className="text-ink-500">Paid</dt>
-            <dd className="font-semibold">{formatRupees(billing.paid)}</dd>
+            <dd className="font-display text-2xl font-bold">{formatRupees(billing.paid)}</dd>
           </div>
           <div>
-            <dt className="text-ink-500">Balance</dt>
-            <dd className={`font-semibold ${billing.balance > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+            <dt className="text-ink-500">Still to pay</dt>
+            <dd className={`font-display text-2xl font-bold ${billing.balance > 0 ? 'text-ink-900' : 'text-emerald-700'}`}>
               {billing.balance > 0 ? formatRupees(billing.balance) : 'Fully paid'}
             </dd>
           </div>
@@ -70,18 +70,18 @@ export function BillingCard({ job, billing, canWork, onChanged }) {
           {job.payments.map((payment) => (
             <li key={payment._id} className="flex items-start justify-between gap-3 text-sm">
               <div className="min-w-0">
-                <p className="font-medium">
-                  {formatRupees(payment.amount)} · {PAYMENT_METHOD_LABELS[payment.method]}
+                <p>
+                  <strong>{formatRupees(payment.amount)}</strong> by {PAYMENT_METHOD_LABELS[payment.method]}
                 </p>
                 <p className="text-xs text-ink-500">
-                  {payment.recordedBy?.name} · {formatDateTime(payment.at)}
+                  {formatDateTime(payment.at)}, recorded by {payment.recordedBy?.name}
                 </p>
               </div>
               {user.role === 'owner' && (
                 <button
                   type="button"
                   onClick={() => removePayment(payment)}
-                  className="shrink-0 text-xs font-semibold text-red-700 hover:underline"
+                  className="shrink-0 rounded px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                 >
                   Delete
                 </button>
@@ -142,6 +142,7 @@ function PaymentForm({ job, balance, onChanged }) {
         label="Record a payment (₹)"
         name="amount"
         inputMode="numeric"
+        placeholder={`e.g. ${balance}`}
         value={amount}
         onChange={(event) => {
           setAmount(event.target.value);
@@ -155,8 +156,8 @@ function PaymentForm({ job, balance, onChanged }) {
           {Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => (
             <label
               key={value}
-              className={`cursor-pointer rounded-lg px-3 py-2 text-center text-sm font-medium ring-1 ring-inset has-focus-visible:ring-2 has-focus-visible:ring-brand-500 ${
-                method === value ? 'bg-ink-900 text-white ring-ink-900' : 'bg-white text-ink-700 ring-ink-300 hover:bg-ink-50'
+              className={`flex min-h-11 cursor-pointer items-center justify-center rounded-md text-sm font-bold ring-1 ring-inset transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500 ${
+                method === value ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-ink-700 ring-ink-300 hover:ring-ink-500'
               }`}
             >
               <input
@@ -172,7 +173,7 @@ function PaymentForm({ job, balance, onChanged }) {
           ))}
         </div>
       </fieldset>
-      <Button type="submit" variant="outline" loading={saving} className="w-full">
+      <Button type="submit" loading={saving} className="w-full">
         Record payment
       </Button>
     </form>
