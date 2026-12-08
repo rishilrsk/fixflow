@@ -18,10 +18,10 @@ export async function register(req, res) {
 
 // POST /api/auth/login
 export async function login(req, res) {
-  const user = await authService.loginUser(req.body);
+  const { user, shop } = await authService.loginUser(req.body);
 
   setAuthCookie(res, signToken(user.id));
-  res.status(200).json({ user });
+  res.status(200).json({ user, shop });
 }
 
 // POST /api/auth/logout

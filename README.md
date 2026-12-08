@@ -6,20 +6,28 @@ no phone calls asking "is it ready?".
 
 **Stack:** MongoDB · Express 5 · React · Node.js
 
-> 🚧 Work in progress. Done so far: **server foundation** and **authentication** (shop sign-up, login, sessions).
+> 🚧 Work in progress. Done so far: **server foundation**, **authentication**, and the **React app shell** (sign-up, login, dashboard).
 
 ## Run locally
 
-Requirements: Node.js 22+, MongoDB running locally (or a MongoDB Atlas URI).
+Requirements: Node.js 22.22+, MongoDB running locally (or a MongoDB Atlas URI).
 
+**API** (terminal 1):
 ```bash
 cd server
-cp .env.example .env     # then edit values if needed
+cp .env.example .env     # then set JWT_SECRET (see the comment in the file)
 npm install
-npm run dev
+npm run dev              # http://localhost:5000/api/health
 ```
 
-Check: http://localhost:5000/api/health
+**Web app** (terminal 2):
+```bash
+cd client
+npm install
+npm run dev              # http://localhost:5173
+```
+
+The web app proxies `/api` requests to the API, so both run as one site in development.
 
 ## API
 

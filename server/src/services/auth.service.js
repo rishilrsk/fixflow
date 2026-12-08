@@ -48,7 +48,7 @@ export async function registerShopOwner({ shopName, shopPhone, ownerName, email,
 }
 
 /**
- * Checks email + password. Returns the user if they match.
+ * Checks email + password. Returns the user and their shop if they match.
  */
 export async function loginUser({ email, password }) {
   // passwordHash is select:false, so we must ask for it explicitly.
@@ -70,7 +70,10 @@ export async function loginUser({ email, password }) {
 
   user.lastLoginAt = new Date();
   await user.save();
-  return user;
+
+  // Return the shop too, so the frontend has everything after ONE request.
+  const shop = await Shop.findById(user.shopId);
+  return { user, shop };
 }
 
 /**
