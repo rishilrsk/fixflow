@@ -20,6 +20,10 @@ The owner of this repo is learning the MERN stack by building it.
      exists, add new ones, and flip their status marks (🔜/📐 → ✅).
   5. Give a revision summary.
 
+## Private docs
+- `docs/` is git-ignored on purpose: these are the learner's private study notes.
+  Keep updating them locally, but never commit them, force-add them, or link to them from README.
+
 ## Conventions
 - Backend: Express 5, ES modules (`import`), Mongoose. Layers: routes → controllers → services → models.
 - Never trust the client: `shopId` always comes from the verified JWT, never from the request.
