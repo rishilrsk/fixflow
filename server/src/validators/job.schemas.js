@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { DEVICE_TYPES } from '../models/Job.js';
+import { JOB_STATUSES, NOTE_REQUIRED } from '../workflow/jobStatus.js';
 
 // Same friendly messages as the auth schemas: "X is required" / "X must be text".
 function text(label) {
@@ -47,3 +48,19 @@ export const createJobSchema = z.object({
     .max(10, { error: 'At most 10 accessories' })
     .default([]),
 });
+
+// PATCH /api/jobs/:id/status. Whether the move is ALLOWED depends on the job's
+// current status, which only the service knows; here we check the shape.
+export const changeStatusSchema = z
+  .object({
+    status: z.enum(JOB_STATUSES, { error: 'Choose a valid status' }),
+    note: text('Note')
+      .trim()
+      .max(500, { error: 'Note must be at most 500 characters' })
+      .optional()
+      .transform((note) => note || undefined), // "" (an empty box) means no note
+  })
+  .refine((body) => body.note || !NOTE_REQUIRED.includes(body.status), {
+    error: 'Please give a reason',
+    path: ['note'], // shown under the note box
+  });

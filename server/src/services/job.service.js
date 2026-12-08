@@ -4,8 +4,16 @@ import { Job } from '../models/Job.js';
 import { Shop } from '../models/Shop.js';
 import { AppError } from '../utils/AppError.js';
 import { findOrCreateCustomer } from './customer.service.js';
+import { STATUS_GROUPS, canTransition } from '../workflow/jobStatus.js';
 
 export const PAGE_SIZE = 20;
+
+// What every single-job response fills in: the customer, and the NAME of whoever
+// made each status change (the timeline shows "by Ravi Kumar").
+const JOB_DETAILS = [
+  { path: 'customer', select: 'name phone' },
+  { path: 'statusHistory.changedBy', select: 'name' },
+];
 
 /**
  * Next job number for a shop: FF-1001, FF-1002, ...
@@ -23,7 +31,7 @@ async function nextJobNumber(shopId) {
   return `FF-${1000 + shop.jobCounter}`;
 }
 
-export async function createJob(shopId, { customer, device, problem, accessories }) {
+export async function createJob(shopId, userId, { customer, device, problem, accessories }) {
   const customerDoc = await findOrCreateCustomer(shopId, customer);
   const jobNumber = await nextJobNumber(shopId);
 
@@ -34,18 +42,23 @@ export async function createJob(shopId, { customer, device, problem, accessories
     device,
     problem,
     accessories,
-    // status is left to the schema default ('RECEIVED')
+    // status is left to the schema default ('RECEIVED'); the timeline starts here
+    statusHistory: [{ status: 'RECEIVED', changedBy: userId }],
   });
 
-  // Return it with the customer filled in, the same shape as getJob().
-  return job.populate('customer', 'name phone');
+  // Same shape as getJob().
+  return job.populate(JOB_DETAILS);
 }
 
 /**
  * One page of the shop's jobs, newest first.
+ * view: 'active' | 'ready' | 'closed' limits it to one tab; anything else = all jobs.
  */
-export async function listJobs(shopId, page) {
+export async function listJobs(shopId, page, view) {
   const filter = { shopId };
+  // Object.hasOwn, not STATUS_GROUPS[view]: a view named "constructor" or
+  // "__proto__" must not reach into the object's built-in properties.
+  if (Object.hasOwn(STATUS_GROUPS, view)) filter.status = { $in: STATUS_GROUPS[view] };
 
   // Run the page query and the count at the same time.
   const [jobs, total] = await Promise.all([
@@ -68,7 +81,40 @@ export async function listJobs(shopId, page) {
 }
 
 export async function getJob(shopId, jobId) {
-  const job = await Job.findOne({ _id: jobId, shopId }).populate('customer', 'name phone');
+  const job = await Job.findOne({ _id: jobId, shopId }).populate(JOB_DETAILS);
   if (!job) throw new AppError('Job not found', 404);
+  return job;
+}
+
+/**
+ * Move a job to its next status, enforcing the state machine (D-004, T-10).
+ */
+export async function changeStatus(shopId, jobId, userId, { status, note }) {
+  // 1. Read the current status (scoped by shop, as always).
+  const current = await Job.findOne({ _id: jobId, shopId }).select('status');
+  if (!current) throw new AppError('Job not found', 404);
+
+  // 2. Is this move allowed from where the job is now?
+  if (!canTransition(current.status, status)) {
+    throw new AppError(`A job can't move from ${current.status} to ${status}`, 409);
+  }
+
+  // 3. Save it, but ONLY IF the status is still what we just checked.
+  //    Between steps 1 and 3 a colleague may have changed the job. Putting
+  //    `status: current.status` in the filter makes check-and-save one atomic
+  //    step in MongoDB: if the status moved meanwhile, nothing matches and
+  //    nothing is written. ("Optimistic concurrency", D-097.)
+  const job = await Job.findOneAndUpdate(
+    { _id: jobId, shopId, status: current.status },
+    {
+      $set: { status },
+      $push: { statusHistory: { status, note, changedBy: userId, at: new Date() } },
+    },
+    { returnDocument: 'after', runValidators: true }
+  ).populate(JOB_DETAILS);
+
+  if (!job) {
+    throw new AppError('Someone else just updated this job. Refresh to see its latest status.', 409);
+  }
   return job;
 }

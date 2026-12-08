@@ -1,13 +1,25 @@
 // Job: one device brought in for repair. The heart of FixFlow.
-// Phase 3 stores only what this phase uses; estimate, photos, parts, assignment
-// and the tracking link are added by the phases that build them.
+// Estimate, photos, parts, assignment and the tracking link are added by the
+// phases that build them.
 
 import mongoose from 'mongoose';
+import { JOB_STATUSES } from '../workflow/jobStatus.js';
 
 export const DEVICE_TYPES = Object.freeze(['phone', 'laptop', 'tablet', 'other']);
 
-// Phase 4 adds the rest of the workflow (diagnosing, awaiting approval, ...).
-export const JOB_STATUSES = Object.freeze(['RECEIVED']);
+// One entry per status change: the job's timeline. EMBEDDED in the job (D-014):
+// it belongs to this job only, is always shown with it, and stays small.
+const statusEntrySchema = new mongoose.Schema(
+  {
+    status: { type: String, enum: JOB_STATUSES, required: true },
+    note: { type: String, trim: true, maxlength: 500 },
+    // A reference, so the name shown is always the user's current name.
+    // Users are deactivated, never deleted (D-018), so this never dangles.
+    changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    at: { type: Date, default: Date.now },
+  },
+  { _id: false } // entries are never looked up on their own, so no id needed
+);
 
 const jobSchema = new mongoose.Schema(
   {
@@ -35,7 +47,10 @@ const jobSchema = new mongoose.Schema(
     // so there's no argument at pickup about what was left.
     accessories: { type: [String], default: [] },
 
+    // Only ever changed through changeStatus() in the job service, which
+    // enforces the state machine in workflow/jobStatus.js.
     status: { type: String, enum: JOB_STATUSES, default: 'RECEIVED' },
+    statusHistory: { type: [statusEntrySchema], default: [] },
   },
   {
     timestamps: true,
@@ -52,5 +67,6 @@ const jobSchema = new mongoose.Schema(
 jobSchema.index({ shopId: 1, jobNumber: 1 }, { unique: true }); // no duplicate numbers
 jobSchema.index({ shopId: 1, createdAt: -1 }); // the jobs list: newest first
 jobSchema.index({ shopId: 1, customer: 1 }); // a customer's jobs
+jobSchema.index({ shopId: 1, status: 1, createdAt: -1 }); // a tab of the jobs list (Active / Ready / Closed)
 
 export const Job = mongoose.model('Job', jobSchema);

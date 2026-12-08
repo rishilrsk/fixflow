@@ -13,3 +13,8 @@ export async function lookupCustomerRequest(phone) {
   const { data } = await api.get('/customers/lookup', { params: { phone } });
   return data.customer; // null = new customer
 }
+
+export async function changeStatusRequest(jobId, status, note) {
+  const { data } = await api.patch(`/jobs/${jobId}/status`, { status, note });
+  return data; // { job, nextStatuses }
+}

@@ -39,7 +39,8 @@ The web app proxies `/api` requests to the API, so both run as one site in devel
 | POST | `/api/auth/logout` | Anyone | Log out |
 | GET | `/api/auth/me` | Logged in | Current user and shop |
 | POST | `/api/jobs` | Logged in | Log a job (finds or creates the customer by phone) |
-| GET | `/api/jobs?page=N` | Logged in | The shop's jobs, newest first, 20 per page |
-| GET | `/api/jobs/:id` | Logged in | One job with its customer |
+| GET | `/api/jobs?view=active&page=N` | Logged in | The shop's jobs, newest first, 20 per page (`view`: `active`, `ready` or `closed`; omit for all) |
+| GET | `/api/jobs/:id` | Logged in | One job with its customer, timeline and allowed next steps |
+| PATCH | `/api/jobs/:id/status` | Logged in | Move a job to its next status (with an optional note) |
 | GET | `/api/customers/lookup?phone=` | Logged in | Find a customer by phone |
 | GET | `/api/customers/:id` | Logged in | A customer and their jobs |

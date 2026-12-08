@@ -1,0 +1,122 @@
+// StatusActions: the "Next step" card on a job page.
+//
+// It shows ONLY the moves the server says are allowed (nextStatuses), so a
+// button for an impossible move can't even appear. The server still checks
+// every request: the buttons are convenience, the API is the guard.
+
+import { useState } from 'react';
+
+import { changeStatusRequest } from '../../api/jobs.js';
+import { toApiError } from '../../api/client.js';
+import { FINAL_STATUSES, actionLabel, statusLabel } from '../../utils/jobStatus.js';
+import { TextField } from '../ui/TextField.jsx';
+import { Button } from '../ui/Button.jsx';
+import { Alert } from '../ui/Alert.jsx';
+
+export function StatusActions({ job, nextStatuses, onChanged }) {
+  const [note, setNote] = useState('');
+  const [noteError, setNoteError] = useState('');
+  const [formError, setFormError] = useState(null); // { message, stale }
+  const [pending, setPending] = useState(null); // the status being saved
+
+  if (nextStatuses.length === 0) {
+    return (
+      <section className="rounded-xl bg-white p-6 ring-1 ring-ink-200">
+        <h2 className="font-semibold">This job is closed</h2>
+        <p className="mt-1 text-sm text-ink-500">It's {statusLabel(job.status).toLowerCase()}; no further steps.</p>
+      </section>
+    );
+  }
+
+  async function move({ status, noteRequired }) {
+    if (noteRequired && !note.trim()) {
+      setNoteError('Please give a reason');
+      return;
+    }
+    if (FINAL_STATUSES.includes(status) && !window.confirm(`${actionLabel(job.status, status)}? This can't be undone.`)) {
+      return;
+    }
+
+    setPending(status);
+    setNoteError('');
+    setFormError(null);
+    try {
+      const updated = await changeStatusRequest(job._id, status, note.trim() || undefined);
+      setNote('');
+      onChanged(updated); // the page shows the job the server sent back
+    } catch (error) {
+      const apiError = toApiError(error);
+      setNoteError(apiError.fieldErrors.note ?? '');
+      // 409 = Conflict. This page only offers allowed moves, so a 409 means the
+      // job changed since the page loaded (a colleague moved it).
+      const stale = apiError.status === 409;
+      setFormError({
+        message: stale ? 'This job was updated by someone else since you opened it.' : apiError.message,
+        stale,
+      });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  // The first move is the normal "forward" step; cancelling is always separate.
+  const moves = nextStatuses.filter((next) => next.status !== 'CANCELLED');
+  const cancel = nextStatuses.find((next) => next.status === 'CANCELLED');
+
+  return (
+    <section className="space-y-4 rounded-xl bg-white p-6 ring-1 ring-ink-200">
+      <h2 className="font-semibold">Next step</h2>
+
+      {formError && (
+        <Alert>
+          {formError.message}{' '}
+          {formError.stale && (
+            <button type="button" onClick={() => window.location.reload()} className="font-semibold underline">
+              Refresh
+            </button>
+          )}
+        </Alert>
+      )}
+
+      <TextField
+        label="Note (optional; required to cancel or decline)"
+        name="note"
+        type="textarea"
+        rows={2}
+        maxLength={500}
+        placeholder="e.g. Ordered a replacement screen from the supplier"
+        value={note}
+        onChange={(event) => {
+          setNote(event.target.value);
+          setNoteError('');
+        }}
+        error={noteError}
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {moves.map((next, index) => (
+          <Button
+            key={next.status}
+            variant={index === 0 ? 'accent' : 'outline'}
+            loading={pending === next.status}
+            disabled={pending !== null}
+            onClick={() => move(next)}
+          >
+            {actionLabel(job.status, next.status)}
+          </Button>
+        ))}
+        {cancel && (
+          <Button
+            variant="danger"
+            className="sm:ml-auto"
+            loading={pending === 'CANCELLED'}
+            disabled={pending !== null}
+            onClick={() => move(cancel)}
+          >
+            Cancel job
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}

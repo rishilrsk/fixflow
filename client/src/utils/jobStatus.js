@@ -1,0 +1,49 @@
+// jobStatus.js: how each status LOOKS and what its buttons SAY.
+//
+// The RULES (which move is allowed) live only on the server
+// (server/src/workflow/jobStatus.js). The API sends each job's allowed next
+// steps, so this file holds words and colours, never rules.
+
+export const STATUS = {
+  RECEIVED: { label: 'Received', className: 'bg-sky-50 text-sky-700 ring-sky-200' },
+  DIAGNOSING: { label: 'Diagnosing', className: 'bg-violet-50 text-violet-700 ring-violet-200' },
+  AWAITING_APPROVAL: { label: 'Awaiting approval', className: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  IN_REPAIR: { label: 'In repair', className: 'bg-blue-50 text-blue-700 ring-blue-200' },
+  WAITING_FOR_PARTS: { label: 'Waiting for parts', className: 'bg-orange-50 text-orange-700 ring-orange-200' },
+  READY_FOR_PICKUP: { label: 'Ready for pickup', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  RETURN_UNREPAIRED: { label: 'Return unrepaired', className: 'bg-rose-50 text-rose-700 ring-rose-200' },
+  DELIVERED: { label: 'Delivered', className: 'bg-ink-100 text-ink-700 ring-ink-200' },
+  CANCELLED: { label: 'Cancelled', className: 'bg-ink-100 text-ink-500 ring-ink-200 line-through' },
+};
+
+export const statusLabel = (status) => STATUS[status]?.label ?? status;
+
+// Button text for a move, keyed "FROM>TO": the same target can mean different
+// things ("Parts arrived" vs "Customer approved" both lead to IN_REPAIR).
+const ACTIONS = {
+  'RECEIVED>DIAGNOSING': 'Start diagnosis',
+  'DIAGNOSING>AWAITING_APPROVAL': 'Diagnosis done: ask customer',
+  'AWAITING_APPROVAL>IN_REPAIR': 'Customer approved',
+  'AWAITING_APPROVAL>RETURN_UNREPAIRED': 'Customer declined',
+  'IN_REPAIR>READY_FOR_PICKUP': 'Repair done: ready for pickup',
+  'IN_REPAIR>WAITING_FOR_PARTS': 'Waiting for parts',
+  'WAITING_FOR_PARTS>IN_REPAIR': 'Parts arrived',
+  'READY_FOR_PICKUP>DELIVERED': 'Handed to customer',
+  'READY_FOR_PICKUP>IN_REPAIR': 'Fault came back',
+  'RETURN_UNREPAIRED>DELIVERED': 'Handed back to customer',
+};
+
+export function actionLabel(from, to) {
+  if (to === 'CANCELLED') return 'Cancel job';
+  return ACTIONS[`${from}>${to}`] ?? statusLabel(to);
+}
+
+// Moves that can't be undone get a "Are you sure?" first.
+export const FINAL_STATUSES = ['DELIVERED', 'CANCELLED'];
+
+// The jobs list tabs. Values match the API's ?view=
+export const TABS = [
+  { view: 'active', label: 'Active' },
+  { view: 'ready', label: 'Ready' },
+  { view: 'closed', label: 'Closed' },
+];

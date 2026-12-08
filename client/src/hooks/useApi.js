@@ -2,11 +2,14 @@
 //
 //   const { data, error } = useApi(`/jobs?page=${page}`);
 //
+// setData lets a page show a fresher copy it already has, e.g. the job the
+// server sent back after a status change, without loading it again.
+//
 // Every page in Phase 3 needs the same three things: start a request when the
 // page opens (or the URL changes), remember the answer, and remember an error.
 // This hook writes that once instead of in every page.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, toApiError } from '../api/client.js';
 
 export function useApi(url) {
@@ -29,5 +32,6 @@ export function useApi(url) {
     };
   }, [url]);
 
-  return state;
+  const setData = useCallback((data) => setState({ data, error: null, loading: false }), []);
+  return { ...state, setData };
 }

@@ -10,6 +10,8 @@ const VARIANTS = {
   primary: 'bg-ink-900 text-white hover:bg-ink-700 focus-visible:outline-brand-500',
   accent: 'bg-brand-500 text-ink-900 hover:bg-brand-400 focus-visible:outline-ink-900',
   ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-brand-500',
+  outline: 'bg-white text-ink-900 ring-1 ring-inset ring-ink-300 hover:bg-ink-50 focus-visible:outline-brand-500',
+  danger: 'bg-white text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50 focus-visible:outline-red-500',
 };
 
 export function Button({
