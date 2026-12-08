@@ -21,7 +21,7 @@ export async function create(req, res) {
   res.status(201).json(withNextSteps(job, req.user));
 }
 
-// GET /api/jobs?page=2&view=active
+// GET /api/jobs?page=2&view=active   or   ?q=priya   or   ?view=mine
 export async function list(req, res) {
   // Anything that isn't a positive whole number ("abc", "-3", missing) → page 1.
   const requested = Number.parseInt(String(req.query.page ?? '1'), 10);
@@ -29,7 +29,13 @@ export async function list(req, res) {
 
   // view is only compared against fixed names in the service; String() turns a
   // repeated ?view=a&view=b (an array) into something that simply won't match.
-  const result = await jobService.listJobs(req.user.shopId, page, String(req.query.view ?? ''));
+  // Search text: same String() trick, trimmed and cut to a sane length (T-17).
+  const q = String(req.query.q ?? '').trim().slice(0, jobService.MAX_SEARCH_LENGTH);
+
+  const result = await jobService.listJobs(req.user.shopId, page, String(req.query.view ?? ''), {
+    userId: req.user.id,
+    q,
+  });
   res.status(200).json(result);
 }
 

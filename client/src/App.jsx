@@ -7,6 +7,7 @@
 //   /, /jobs, /jobs/new, /jobs/:id, /customers/:id, /staff, /parts
 //                      → ProtectedRoute → AppLayout → page
 //   /change-password   → ProtectedRoute → AuthLayout → page
+//   /jobs/:id/slip     → ProtectedRoute → page (no layout: it's for printing)
 //   anything else      → NotFoundPage
 
 import { Route, Routes } from 'react-router';
@@ -28,6 +29,7 @@ import TrackingPage from './pages/TrackingPage.jsx';
 import StaffPage from './pages/StaffPage.jsx';
 import PartsPage from './pages/PartsPage.jsx';
 import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
+import JobSlipPage from './pages/JobSlipPage.jsx';
 
 export default function App() {
   return (
@@ -58,6 +60,8 @@ export default function App() {
         <Route element={<AuthLayout />}>
           <Route path="/change-password" element={<ChangePasswordPage />} />
         </Route>
+        {/* No layout at all: the printout should be the slip and nothing else. */}
+        <Route path="/jobs/:id/slip" element={<JobSlipPage />} />
       </Route>
 
       {/* Public: customers open this from the link the shop sent them. No guard. */}

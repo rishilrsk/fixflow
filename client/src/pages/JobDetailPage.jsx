@@ -32,7 +32,12 @@ export default function JobDetailPage() {
           <h1 className="font-mono text-2xl font-semibold tracking-tight">{job.jobNumber}</h1>
           <StatusBadge status={job.status} />
         </div>
-        <p className="mt-1 text-sm text-ink-500">Received {formatDateTime(job.createdAt)}</p>
+        <p className="mt-1 text-sm text-ink-500">
+          Received {formatDateTime(job.createdAt)} ·{' '}
+          <Link to={`/jobs/${job._id}/slip`} className="font-semibold text-brand-700 hover:underline">
+            Print slip
+          </Link>
+        </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

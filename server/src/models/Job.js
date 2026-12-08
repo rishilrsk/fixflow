@@ -121,6 +121,7 @@ jobSchema.index({ shopId: 1, jobNumber: 1 }, { unique: true }); // no duplicate 
 jobSchema.index({ shopId: 1, createdAt: -1 }); // the jobs list: newest first
 jobSchema.index({ shopId: 1, customer: 1 }); // a customer's jobs
 jobSchema.index({ shopId: 1, status: 1, createdAt: -1 }); // a tab of the jobs list (Active / Ready / Closed)
+jobSchema.index({ shopId: 1, assignedTo: 1, createdAt: -1 }); // the "Mine" tab
 // The public tracking lookup. Not shop-scoped: the token alone identifies the job.
 // sparse: jobs without a token are left out, so they don't collide as duplicates.
 jobSchema.index({ trackingToken: 1 }, { unique: true, sparse: true });

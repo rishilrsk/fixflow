@@ -46,6 +46,7 @@ export const TABS = [
   { view: 'active', label: 'Active' },
   { view: 'ready', label: 'Ready' },
   { view: 'closed', label: 'Closed' },
+  { view: 'mine', label: 'Mine' }, // my open jobs (assigned to me)
 ];
 
 // ── Customer-facing wording (public tracking page) ──────────────────

@@ -2,6 +2,7 @@
 
 import { randomBytes } from 'node:crypto';
 
+import { Customer } from '../models/Customer.js';
 import { Job } from '../models/Job.js';
 import { Part } from '../models/Part.js';
 import { Shop } from '../models/Shop.js';
@@ -89,15 +90,58 @@ export async function createJob(shopId, userId, { customer, device, problem, acc
   return job.populate(JOB_DETAILS);
 }
 
+// Turn typed text into a regular expression that matches it LITERALLY.
+// Without escaping, "a.*" or "(((" typed in the search box would be regex code:
+// wrong results, errors, or a pattern slow enough to stall the database (ReDoS, T-07).
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export const MAX_SEARCH_LENGTH = 50;
+
+/**
+ * Which jobs match a search (D-150): job number, device brand/model, or the
+ * customer's name or phone. Case-insensitive, "contains". Always within the shop.
+ */
+async function searchFilter(shopId, q) {
+  const text = new RegExp(escapeRegex(q), 'i');
+  // Phones are stored without spaces or dashes, so search "98765 43210" as "9876543210".
+  const digits = q.replace(/[\s\-().]/g, '');
+  const phone = /^\+?\d{3,}$/.test(digits) ? new RegExp(escapeRegex(digits)) : null;
+
+  // Step 1: the shop's customers whose name (or phone) matches. Capped: a search
+  // matching hundreds of customers is too vague to be useful anyway.
+  const customers = await Customer.find({ shopId, $or: [{ name: text }, ...(phone ? [{ phone }] : [])] })
+    .select('_id')
+    .limit(200);
+
+  // Step 2: jobs that match directly, or belong to one of those customers.
+  return {
+    $or: [
+      { jobNumber: text },
+      { 'device.brand': text },
+      { 'device.model': text },
+      { customer: { $in: customers.map((c) => c._id) } },
+    ],
+  };
+}
+
 /**
  * One page of the shop's jobs, newest first.
- * view: 'active' | 'ready' | 'closed' limits it to one tab; anything else = all jobs.
+ *   view: 'active' | 'ready' | 'closed' → one tab; 'mine' → my open jobs (D-151);
+ *         anything else = all jobs.
+ *   q:    search text (D-150). A search looks through ALL the shop's jobs, whatever the tab.
  */
-export async function listJobs(shopId, page, view) {
+export async function listJobs(shopId, page, view, { userId, q } = {}) {
   const filter = { shopId };
-  // Object.hasOwn, not STATUS_GROUPS[view]: a view named "constructor" or
-  // "__proto__" must not reach into the object's built-in properties.
-  if (Object.hasOwn(STATUS_GROUPS, view)) filter.status = { $in: STATUS_GROUPS[view] };
+  if (q) {
+    Object.assign(filter, await searchFilter(shopId, q));
+  } else if (view === 'mine') {
+    filter.assignedTo = userId;
+    filter.status = { $nin: STATUS_GROUPS.closed };
+  } else if (Object.hasOwn(STATUS_GROUPS, view)) {
+    // Object.hasOwn, not STATUS_GROUPS[view]: a view named "constructor" or
+    // "__proto__" must not reach into the object's built-in properties.
+    filter.status = { $in: STATUS_GROUPS[view] };
+  }
 
   // Run the page query and the count at the same time.
   const [jobs, total] = await Promise.all([

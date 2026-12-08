@@ -12,7 +12,9 @@ no phone calls asking "is it ready?".
 > 🚧 Work in progress. Done so far: **authentication**, **job intake** with customer lookup, the **repair workflow**
 > (state machine + timeline), **public tracking links** for customers, **staff & roles** (technician accounts,
 > job assignment, technicians move only their own jobs), and **money**: quotes customers approve online, a parts
-> inventory with race-safe stock, and recorded payments with a running balance.
+> inventory with race-safe stock, and recorded payments with a running balance. Also **job search** (number, customer
+> name or phone, device), a **"Mine" tab** for each technician, and a **printable job slip** with a QR code to the
+> tracking page.
 
 ## Run locally
 
@@ -50,7 +52,7 @@ The web app proxies `/api` requests to the API, so both run as one site in devel
 | PATCH | `/api/staff/:id` | Owner | Deactivate or reactivate a technician |
 | POST | `/api/staff/:id/reset-password` | Owner | Set a new temporary password |
 | POST | `/api/jobs` | Logged in | Log a job (finds or creates the customer by phone) |
-| GET | `/api/jobs?view=active&page=N` | Logged in | The shop's jobs, newest first, 20 per page (`view`: `active`, `ready` or `closed`; omit for all) |
+| GET | `/api/jobs?view=active&page=N` | Logged in | The shop's jobs, newest first, 20 per page (`view`: `active`, `ready`, `closed` or `mine`; omit for all; `q=` searches all jobs by number, customer name or phone, or device) |
 | GET | `/api/jobs/:id` | Logged in | One job with its customer, timeline and allowed next steps |
 | GET | `/api/track/:token` | Public | Customer tracking page data (status, dates, quote, balance, shop contact) |
 | POST | `/api/track/:token/decision` | Public | Customer approves or declines the quote (once) |

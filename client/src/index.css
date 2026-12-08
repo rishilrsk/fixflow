@@ -28,3 +28,15 @@
 body {
   @apply bg-ink-50 text-ink-900 antialiased;
 }
+
+/* The printable job slip (JobSlipPage). A NAMED page: only elements with
+   `page: slip` print on A5 (half an A4 sheet); printing any other page is
+   untouched. Lives here, not in a <style> tag, because our CSP allows
+   stylesheets from our own files only (style-src 'self'). */
+@page slip {
+  size: A5 portrait;
+  margin: 8mm;
+}
+.job-slip {
+  page: slip;
+}
