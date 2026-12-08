@@ -23,6 +23,7 @@ import NewJobPage from './pages/NewJobPage.jsx';
 import JobDetailPage from './pages/JobDetailPage.jsx';
 import CustomerPage from './pages/CustomerPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import TrackingPage from './pages/TrackingPage.jsx';
 
 export default function App() {
   return (
@@ -47,6 +48,9 @@ export default function App() {
           <Route path="/customers/:id" element={<CustomerPage />} />
         </Route>
       </Route>
+
+      {/* Public: customers open this from the link the shop sent them. No guard. */}
+      <Route path="/track/:token" element={<TrackingPage />} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

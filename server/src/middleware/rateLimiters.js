@@ -27,3 +27,12 @@ export const registerLimiter = rateLimit({
   limit: 10,
   message: { message: 'Too many accounts created from this network. Please try again later.' },
 });
+
+// The public tracking page (T-11). A customer refreshing now and then uses a
+// handful; a script trying to scrape or guess links hits the limit quickly.
+export const trackingLimiter = rateLimit({
+  ...common,
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  message: { message: 'Too many requests. Please wait a few minutes and try again.' },
+});

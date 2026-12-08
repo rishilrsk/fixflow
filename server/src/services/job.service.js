@@ -1,5 +1,7 @@
 // job.service.js: job rules. Every query is scoped by shopId (D-021).
 
+import { randomBytes } from 'node:crypto';
+
 import { Job } from '../models/Job.js';
 import { Shop } from '../models/Shop.js';
 import { AppError } from '../utils/AppError.js';
@@ -31,6 +33,11 @@ async function nextJobNumber(shopId) {
   return `FF-${1000 + shop.jobCounter}`;
 }
 
+// 16 random bytes = 128 bits from the operating system's secure random source,
+// written as 22 URL-safe characters. Guessing one is practically impossible
+// (more combinations than grains of sand on Earth, many times over).
+const newTrackingToken = () => randomBytes(16).toString('base64url');
+
 export async function createJob(shopId, userId, { customer, device, problem, accessories }) {
   const customerDoc = await findOrCreateCustomer(shopId, customer);
   const jobNumber = await nextJobNumber(shopId);
@@ -44,6 +51,7 @@ export async function createJob(shopId, userId, { customer, device, problem, acc
     accessories,
     // status is left to the schema default ('RECEIVED'); the timeline starts here
     statusHistory: [{ status: 'RECEIVED', changedBy: userId }],
+    trackingToken: newTrackingToken(),
   });
 
   // Same shape as getJob().

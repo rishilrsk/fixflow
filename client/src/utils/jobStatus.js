@@ -47,3 +47,31 @@ export const TABS = [
   { view: 'ready', label: 'Ready' },
   { view: 'closed', label: 'Closed' },
 ];
+
+// ── Customer-facing wording (public tracking page) ──────────────────
+// Customers don't know shop jargon, so each status gets a plain sentence.
+export const CUSTOMER_TEXT = {
+  RECEIVED: "We've received your device.",
+  DIAGNOSING: 'A technician is checking what needs fixing.',
+  AWAITING_APPROVAL: 'The shop will call you with the repair details and cost.',
+  IN_REPAIR: 'Your device is being repaired.',
+  WAITING_FOR_PARTS: "We're waiting for a part to arrive.",
+  READY_FOR_PICKUP: 'Your device is ready! You can collect it from the shop.',
+  RETURN_UNREPAIRED: 'Your device was not repaired and is ready to collect.',
+  DELIVERED: 'Collected. Thank you!',
+  CANCELLED: 'This repair was cancelled.',
+};
+
+// The simple progress bar on the tracking page: 5 steps the customer understands.
+export const PROGRESS_STEPS = ['Received', 'Checking', 'Repairing', 'Ready', 'Collected'];
+export const PROGRESS_INDEX = {
+  RECEIVED: 0,
+  DIAGNOSING: 1,
+  AWAITING_APPROVAL: 1,
+  IN_REPAIR: 2,
+  WAITING_FOR_PARTS: 2,
+  READY_FOR_PICKUP: 3,
+  RETURN_UNREPAIRED: 3,
+  DELIVERED: 4,
+  // CANCELLED: no progress bar
+};

@@ -16,6 +16,13 @@ if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
   problems.push('JWT_SECRET must be at least 32 characters long');
 }
 
+// In production the API must only accept requests that came through Vercel
+// (see middleware/originGuard.js). Vercel adds this shared secret to every
+// request it forwards; anyone calling Render directly doesn't know it.
+if (process.env.NODE_ENV === 'production' && (process.env.ORIGIN_SECRET ?? '').length < 32) {
+  problems.push('ORIGIN_SECRET must be set (at least 32 characters) in production');
+}
+
 if (problems.length > 0) {
   console.error(
     `❌ Invalid configuration:\n   - ${problems.join('\n   - ')}\n` +
@@ -34,4 +41,5 @@ export const config = Object.freeze({
   jwtSecret: process.env.JWT_SECRET,
   // One number drives BOTH the token expiry and the cookie lifetime, so they never disagree.
   sessionHours: Number(process.env.SESSION_HOURS) || 24,
+  originSecret: process.env.ORIGIN_SECRET, // production only
 });

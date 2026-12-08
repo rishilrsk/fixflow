@@ -14,16 +14,21 @@ import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import customerRoutes from './routes/customer.routes.js';
 import jobRoutes from './routes/job.routes.js';
+import trackingRoutes from './routes/tracking.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { originGuard } from './middleware/originGuard.js';
 
 const app = express();
 
-// In production the API runs behind Render's proxy. Without this, every request
-// would appear to come from the proxy's IP, and the rate limiter would lump all
-// users together. "1" = trust exactly one proxy hop.
+// In production a request passes through TWO proxies before reaching Express:
+//   browser → Vercel (writes the real visitor IP into X-Forwarded-For)
+//           → Render's load balancer (appends Vercel's IP) → Express
+// "2" = trust those two hops, so req.ip is the visitor, not Vercel. With "1",
+// every visitor would look like Vercel and share one rate-limit allowance.
+// This is only safe because originGuard rejects requests that skip Vercel (D-121).
 if (config.isProduction) {
-  app.set('trust proxy', 1);
+  app.set('trust proxy', 2);
 }
 
 // ── 1. Security headers ─────────────────────────────────────────────
@@ -53,9 +58,13 @@ app.use(cookieParser());
 
 // ── 4. Routes ───────────────────────────────────────────────────────
 app.use('/api/health', healthRoutes);
+// Everything BELOW this line only answers requests that came through Vercel
+// (production only). The health check stays above it: Render calls it directly.
+app.use(originGuard);
 app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/jobs', jobRoutes);
+app.use('/api/track', trackingRoutes); // public: customers, no login
 
 // ── 5. Nothing matched → 404, then the central error handler (always LAST) ──
 app.use(notFound);

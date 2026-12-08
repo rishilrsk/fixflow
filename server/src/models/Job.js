@@ -51,6 +51,11 @@ const jobSchema = new mongoose.Schema(
     // enforces the state machine in workflow/jobStatus.js.
     status: { type: String, enum: JOB_STATUSES, default: 'RECEIVED' },
     statusHistory: { type: [statusEntrySchema], default: [] },
+
+    // The secret in the customer's tracking link (/track/<token>). Random, NOT
+    // the _id: ObjectIds are partly predictable (D-017). Set by createJob;
+    // jobs created before Phase 5 have none.
+    trackingToken: { type: String },
   },
   {
     timestamps: true,
@@ -68,5 +73,8 @@ jobSchema.index({ shopId: 1, jobNumber: 1 }, { unique: true }); // no duplicate 
 jobSchema.index({ shopId: 1, createdAt: -1 }); // the jobs list: newest first
 jobSchema.index({ shopId: 1, customer: 1 }); // a customer's jobs
 jobSchema.index({ shopId: 1, status: 1, createdAt: -1 }); // a tab of the jobs list (Active / Ready / Closed)
+// The public tracking lookup. Not shop-scoped: the token alone identifies the job.
+// sparse: jobs without a token are left out, so they don't collide as duplicates.
+jobSchema.index({ trackingToken: 1 }, { unique: true, sparse: true });
 
 export const Job = mongoose.model('Job', jobSchema);

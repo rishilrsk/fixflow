@@ -7,6 +7,7 @@ import { useApi } from '../hooks/useApi.js';
 import { StatusBadge } from '../components/jobs/StatusBadge.jsx';
 import { StatusActions } from '../components/jobs/StatusActions.jsx';
 import { StatusTimeline } from '../components/jobs/StatusTimeline.jsx';
+import { TrackingLinkCard } from '../components/jobs/TrackingLinkCard.jsx';
 import { PageError, PageLoading } from '../components/ui/PageStatus.jsx';
 import { deviceName, formatDateTime } from '../utils/format.js';
 
@@ -82,6 +83,7 @@ export default function JobDetailPage() {
             </Link>
           </section>
 
+          <TrackingLinkCard job={job} />
           <StatusTimeline history={job.statusHistory} />
         </div>
       </div>
