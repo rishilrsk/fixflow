@@ -4,9 +4,13 @@ A job tracker for small phone and laptop repair shops. Shops log every repair, m
 clear workflow, and customers follow the status through a secret link: no app, no account,
 no phone calls asking "is it ready?".
 
-**Stack:** MongoDB · Express 5 · React · Node.js
+**Live demo:** https://fixflow-two-lilac.vercel.app
+(the free API server sleeps when idle, so the first request can take up to a minute)
 
-> 🚧 Work in progress. Done so far: **server foundation**, **authentication**, and the **React app shell** (sign-up, login, dashboard).
+**Stack:** MongoDB · Express 5 · React · Node.js · deployed on Vercel, Render and MongoDB Atlas
+
+> 🚧 Work in progress. Done so far: **authentication**, **job intake** with customer lookup, the **repair workflow**
+> (state machine + timeline), and **public tracking links** for customers.
 
 ## Run locally
 
