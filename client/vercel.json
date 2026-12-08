@@ -19,7 +19,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://RENDER-SERVICE-NAME.onrender.com/api/$1",
+      "dest": "https://fixflow-i441.onrender.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",
