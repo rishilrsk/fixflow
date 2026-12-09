@@ -230,17 +230,19 @@ export async function assignJob(shopId, jobId, user, userId) {
     if (userId !== user.id) {
       throw new AppError('You can only assign unassigned jobs to yourself', 403);
     }
-    // ATOMIC claim: "set me as assignee, but only if nobody (or already me) is".
-    // Two technicians pressing "Assign to me" at the same moment: MongoDB lets
-    // exactly one of the two updates match; the other gets null → 409.
+    // ATOMIC claim: "set me as assignee, but only if nobody (or already me) is,
+    // and the job is still open". Two technicians pressing "Assign to me" at the
+    // same moment: MongoDB lets exactly one of the two updates match; the other gets null → 409.
     const job = await Job.findOneAndUpdate(
-      { _id: jobId, shopId, assignedTo: { $in: [null, user.id] } },
+      { _id: jobId, shopId, assignedTo: { $in: [null, user.id] }, status: { $nin: CLOSED } },
       { $set: { assignedTo: user.id } },
       { returnDocument: 'after' }
     ).populate(JOB_DETAILS);
     if (job) return job;
 
-    if (!(await Job.exists({ _id: jobId, shopId }))) throw new AppError('Job not found', 404);
+    const existing = await Job.findOne({ _id: jobId, shopId }).select('status');
+    if (!existing) throw new AppError('Job not found', 404);
+    if (CLOSED.includes(existing.status)) throw new AppError('This job is closed', 409);
     throw new AppError('This job is already assigned to someone else', 409);
   }
 

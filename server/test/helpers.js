@@ -34,7 +34,10 @@ export async function stopServer() {
   await mongoose.connection.close();
 }
 
-export function newClient() {
+// Every response any test client received, for the "does anything leak?" checks.
+export const seen = [];
+
+export function newClient(label = '') {
   let cookie = '';
 
   async function request(method, path, body) {
@@ -49,6 +52,7 @@ export function newClient() {
       cookie = pair.endsWith('=') ? '' : pair; // "ff_session=" means "deleted"
     }
     const data = await response.json().catch(() => null);
+    seen.push({ label, method, path, status: response.status, data });
     return { status: response.status, data, headers: response.headers };
   }
 
@@ -89,7 +93,7 @@ export async function addTechnician(owner, name = 'Tara Tech') {
   const email = `tech${counter}-${Date.now()}@test.local`;
   const created = await owner.post('/staff', { name, email, temporaryPassword: 'temporary-123' });
   if (created.status !== 201) throw new Error(`add technician failed: ${JSON.stringify(created.data)}`);
-  const tech = newClient();
+  const tech = newClient(name);
   await tech.post('/auth/login', { email, password: 'temporary-123' });
   await tech.post('/auth/password', { currentPassword: 'temporary-123', newPassword: PASSWORD });
   return { tech, email, user: created.data.user };

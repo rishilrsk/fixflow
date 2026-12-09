@@ -38,6 +38,10 @@ async function findTechnician(shopId, userId) {
 export async function setActive(shopId, userId, isActive) {
   const user = await findTechnician(shopId, userId);
   user.isActive = isActive; // takes effect on their very next request (requireAuth)
+  // Switching someone off also ends every login they had, for good. Otherwise
+  // switching them back on would bring old sessions back to life, including one
+  // on a lost or stolen phone (the reason they were switched off).
+  if (!isActive) user.sessionsRevokedAt = new Date();
   await user.save();
   return User.findById(user._id).select(STAFF_FIELDS);
 }
