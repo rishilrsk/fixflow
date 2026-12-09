@@ -9,6 +9,13 @@ import { Job } from '../models/Job.js';
 import { AppError } from '../utils/AppError.js';
 import { billing } from './job.service.js';
 
+// The job's id and shop, for live updates (D-177). Never sent to the customer.
+export async function findJobRef(token) {
+  const job = await Job.findOne({ trackingToken: token }).select('_id shopId');
+  if (!job) throw new AppError('Tracking link not found', 404);
+  return job;
+}
+
 export async function getTrackedJob(token) {
   const job = await Job.findOne({ trackingToken: token })
     .select('jobNumber device status statusHistory createdAt shopId estimate amountPaid')

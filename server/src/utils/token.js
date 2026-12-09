@@ -1,5 +1,6 @@
 // token.js: creating and checking login tokens (JWTs) and the cookie that carries them.
 
+import { createHmac } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
 
@@ -46,4 +47,23 @@ export function setAuthCookie(res, token) {
 export function clearAuthCookie(res) {
   // The browser only deletes a cookie if the options match the ones used to set it.
   res.clearCookie(AUTH_COOKIE, cookieOptions());
+}
+
+// ── Live tickets (Phase 7, D-178) ───────────────────────────────────
+// A live connection (Socket.io) goes straight to the API server, not through
+// Vercel, so the login cookie doesn't travel with it. Instead the app first asks
+// for a TICKET over a normal logged-in request, then shows that ticket when it
+// connects. A ticket:
+//   - lasts 60 seconds (only long enough to connect);
+//   - says who it's for: { kind: 'staff', sub: userId } or { kind: 'customer', sub: jobId };
+//   - is signed with a DIFFERENT key from login tokens (derived from JWT_SECRET),
+//     so a ticket can never be used as a login cookie, nor a login token as a ticket.
+const liveKey = createHmac('sha256', config.jwtSecret).update('fixflow-live-ticket').digest();
+
+export function signLiveTicket(kind, id) {
+  return jwt.sign({ kind }, liveKey, { subject: String(id), expiresIn: '60s', algorithm: 'HS256' });
+}
+
+export function verifyLiveTicket(ticket) {
+  return jwt.verify(String(ticket ?? ''), liveKey, { algorithms: ['HS256'] });
 }

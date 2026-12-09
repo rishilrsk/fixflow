@@ -9,7 +9,7 @@ import { formatDate } from '../utils/format.js';
 
 export default function CustomerPage() {
   const { id } = useParams();
-  const { data, error } = useApi(`/customers/${id}`);
+  const { data, error } = useApi(`/customers/${id}`, { liveRefresh: (event) => event.type === 'job' });
 
   if (error) return <PageError error={error} notFoundText="This customer" />;
   if (!data) return <PageLoading />;

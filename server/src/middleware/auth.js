@@ -29,7 +29,7 @@ function authenticate({ allowTemporaryPassword }) {
     }
 
     const user = await User.findById(payload.sub).select(
-      'shopId role name email isActive mustChangePassword passwordChangedAt'
+      'shopId role name email isActive mustChangePassword passwordChangedAt sessionsRevokedAt'
     );
     if (!user || !user.isActive) {
       throw new AppError('Please log in to continue', 401);
@@ -40,6 +40,11 @@ function authenticate({ allowTemporaryPassword }) {
     // token created right after a change has the same second and stays valid.
     if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
       throw new AppError('Your password was changed. Please log in again.', 401);
+    }
+
+    // Same check for "Log out of all devices" (D-176).
+    if (user.sessionsRevokedAt && payload.iat < Math.floor(user.sessionsRevokedAt.getTime() / 1000)) {
+      throw new AppError('You were logged out of all devices. Please log in again.', 401);
     }
 
     // Still on the owner-given temporary password: only "who am I" and

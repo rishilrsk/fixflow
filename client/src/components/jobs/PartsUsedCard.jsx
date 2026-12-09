@@ -82,7 +82,7 @@ export function PartsUsedCard({ job, canWork, onChanged }) {
 }
 
 function AddPartForm({ job, onChanged }) {
-  const { data, error: loadError } = useApi('/parts');
+  const { data, error: loadError } = useApi('/parts', { liveRefresh: (event) => event.type === 'parts' });
   const [partId, setPartId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [error, setError] = useState('');

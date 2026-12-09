@@ -22,7 +22,7 @@ function greeting(date = new Date()) {
 export default function DashboardPage() {
   const { user, shop } = useAuth();
   const firstName = user?.name.split(' ')[0];
-  const { data, error } = useApi('/jobs');
+  const { data, error } = useApi('/jobs', { liveRefresh: (event) => event.type === 'job' });
 
   return (
     <div className="space-y-8">
@@ -87,7 +87,7 @@ export default function DashboardPage() {
                 to="/change-password"
                 className="text-sm font-bold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-600"
               >
-                Change your password
+                Password and devices
               </Link>
             </div>
           </div>

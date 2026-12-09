@@ -36,6 +36,10 @@ const userSchema = new mongoose.Schema(
     // When the password last changed. Login tokens issued BEFORE this moment are
     // refused, so changing/resetting a password logs out old sessions (D-129).
     passwordChangedAt: { type: Date },
+
+    // Phase 7: when the user pressed "Log out of all devices". Same idea as
+    // passwordChangedAt: tokens issued BEFORE this moment are refused (D-176).
+    sessionsRevokedAt: { type: Date },
   },
   {
     timestamps: true,
@@ -44,6 +48,7 @@ const userSchema = new mongoose.Schema(
       transform(doc, ret) {
         delete ret.passwordHash;
         delete ret.passwordChangedAt;
+        delete ret.sessionsRevokedAt;
         delete ret.__v;
         return ret;
       },

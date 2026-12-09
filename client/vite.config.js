@@ -19,6 +19,8 @@ export default defineConfig({
     // In production, Vercel rewrites will do the same job (Phase 5, D-058).
     proxy: {
       '/api': 'http://localhost:5000',
+      // Live updates (Phase 7): `ws: true` forwards WebSocket connections too.
+      '/socket.io': { target: 'http://localhost:5000', ws: true },
     },
   },
 });

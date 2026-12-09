@@ -7,6 +7,7 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth } from '../../hooks/useAuth.js';
 import { Logo } from '../Logo.jsx';
 import { Button } from '../ui/Button.jsx';
+import { LiveProvider } from '../../context/LiveProvider.jsx';
 
 export function AppLayout() {
   const { user, shop, logout } = useAuth();
@@ -51,7 +52,10 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <Outlet />
+        {/* One live connection for every staff page (Phase 7). */}
+        <LiveProvider ticketPath="/live/ticket">
+          <Outlet />
+        </LiveProvider>
       </main>
     </div>
   );

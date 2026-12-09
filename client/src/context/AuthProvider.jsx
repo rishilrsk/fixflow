@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AuthContext } from './auth-context.js';
 import { setUnauthorizedHandler } from '../api/client.js';
-import { loginRequest, logoutRequest, meRequest, registerRequest } from '../api/auth.js';
+import { loginRequest, logoutAllRequest, logoutRequest, meRequest, registerRequest } from '../api/auth.js';
 
 export function AuthProvider({ children }) {
   const [status, setStatus] = useState('loading');
@@ -85,6 +85,14 @@ export function AuthProvider({ children }) {
     }
   }, [signOutLocally]);
 
+  // "Log out of all devices". Unlike logout(), a failure is reported to the
+  // page: if the request didn't reach the server, the other devices are NOT
+  // logged out, and the user must know that.
+  const logoutEverywhere = useCallback(async () => {
+    await logoutAllRequest();
+    signOutLocally();
+  }, [signOutLocally]);
+
   // After a password change the server sends the updated user
   // (mustChangePassword: false). The shop doesn't change.
   const updateUser = useCallback((nextUser) => setUser(nextUser), []);
@@ -92,8 +100,8 @@ export function AuthProvider({ children }) {
   // useMemo: only build a new object when something actually changed, so
   // components using the context don't re-render for no reason.
   const value = useMemo(
-    () => ({ status, user, shop, login, register, logout, updateUser }),
-    [status, user, shop, login, register, logout, updateUser]
+    () => ({ status, user, shop, login, register, logout, logoutEverywhere, updateUser }),
+    [status, user, shop, login, register, logout, logoutEverywhere, updateUser]
   );
 
   // React 19: a context object can be rendered directly as its provider.

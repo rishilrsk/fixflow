@@ -4,6 +4,8 @@
 //   - FORCED: a technician logging in with the temporary password the owner set
 //     (ProtectedRoute sends them here and nowhere else until they're done).
 //   - CHOSEN: anyone, from the "Change password" link on the dashboard.
+//
+// Phase 7: also home to "Log out of all devices" (D-176).
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -17,7 +19,7 @@ import { Button } from '../components/ui/Button.jsx';
 import { Alert } from '../components/ui/Alert.jsx';
 
 export default function ChangePasswordPage() {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, logoutEverywhere } = useAuth();
   const navigate = useNavigate();
   const forced = user.mustChangePassword;
 
@@ -122,6 +124,46 @@ export default function ChangePasswordPage() {
           Log out
         </Button>
       )}
+
+      {!forced && <LogOutEverywhere onConfirm={logoutEverywhere} />}
     </>
+  );
+}
+
+// For a lost phone, a shared computer someone forgot to log out of, or anything
+// suspicious. Every device signed in as this user is logged out at once, this
+// one too, and their live screens stop updating (D-176).
+function LogOutEverywhere({ onConfirm }) {
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleClick() {
+    if (!window.confirm('Log out of FixFlow on every phone and computer, including this one?')) return;
+    setWorking(true);
+    setError('');
+    try {
+      await onConfirm(); // on success the app switches to the login page
+    } catch (err) {
+      setError(`${toApiError(err).message} Your other devices are still logged in.`);
+      setWorking(false);
+    }
+  }
+
+  return (
+    <section className="mt-12 border-t border-ink-200 pt-8">
+      <h2 className="text-2xl font-bold">Lost a phone, or think someone else is using your account?</h2>
+      <p className="mt-2 text-ink-600">
+        Log out everywhere. Anyone using your account on another device is logged out straight away. You can log
+        back in here with your password.
+      </p>
+      {error && (
+        <div className="mt-4">
+          <Alert>{error}</Alert>
+        </div>
+      )}
+      <Button variant="danger" onClick={handleClick} loading={working} className="mt-5">
+        Log out of all devices
+      </Button>
+    </section>
   );
 }

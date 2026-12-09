@@ -55,6 +55,10 @@ const paymentSchema = new mongoose.Schema({
   method: { type: String, enum: PAYMENT_METHODS, required: true },
   recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   at: { type: Date, default: Date.now },
+  // AUDIT TRAIL (Phase 7, D-179): a deleted payment is never erased. It's marked
+  // with who deleted it and when, and no longer counts in amountPaid.
+  deletedAt: { type: Date, default: null },
+  deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
 });
 
 const jobSchema = new mongoose.Schema(

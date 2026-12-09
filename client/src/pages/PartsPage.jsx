@@ -21,7 +21,7 @@ import { Alert } from '../components/ui/Alert.jsx';
 export default function PartsPage() {
   const { user } = useAuth();
   const isOwner = user.role === 'owner';
-  const { data, error, setData } = useApi('/parts');
+  const { data, error, setData } = useApi('/parts', { liveRefresh: (event) => event.type === 'parts' });
 
   if (error) return <PageError error={error} />;
   if (!data) return <PageLoading />;

@@ -17,9 +17,11 @@ import jobRoutes from './routes/job.routes.js';
 import trackingRoutes from './routes/tracking.routes.js';
 import staffRoutes from './routes/staff.routes.js';
 import partRoutes from './routes/part.routes.js';
+import liveRoutes from './routes/live.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { originGuard } from './middleware/originGuard.js';
+import { apiLimiter } from './middleware/rateLimiters.js';
 
 const app = express();
 
@@ -45,8 +47,8 @@ app.use(helmet());
 // from reading our responses by default (D-074).
 
 // ── 2. Request logging (development only) ────────────────────────────
-// Prints e.g. "GET /api/health 200 3.1 ms" in the terminal.
-if (!config.isProduction) {
+// Prints e.g. "GET /api/health 200 3.1 ms" in the terminal. Not in tests (noise).
+if (config.nodeEnv === 'development') {
   app.use(morgan('dev'));
 }
 
@@ -63,12 +65,15 @@ app.use('/api/health', healthRoutes);
 // Everything BELOW this line only answers requests that came through Vercel
 // (production only). The health check stays above it: Render calls it directly.
 app.use(originGuard);
+// One overall limit for everything below (T-17, D-175).
+app.use('/api', apiLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/track', trackingRoutes); // public: customers, no login
 app.use('/api/staff', staffRoutes); // owner only
 app.use('/api/parts', partRoutes);
+app.use('/api/live', liveRoutes); // tickets for live updates
 
 // ── 5. Nothing matched → 404, then the central error handler (always LAST) ──
 app.use(notFound);

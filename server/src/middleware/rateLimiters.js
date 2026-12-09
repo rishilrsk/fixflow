@@ -10,6 +10,17 @@ const common = {
   legacyHeaders: false, // don't send the old X-RateLimit-* headers
 };
 
+// EVERY API route (T-17, Phase 7). The routes above get their own, stricter
+// limits on top. 1000 requests per 15 minutes per IP is far more than a busy
+// shop uses (several staff on one shop Wi-Fi share an IP, and live updates
+// trigger reloads), but it stops a script hammering the API.
+export const apiLimiter = rateLimit({
+  ...common,
+  windowMs: 15 * 60 * 1000,
+  limit: 1000,
+  message: { message: 'Too many requests. Please wait a few minutes and try again.' },
+});
+
 // 10 FAILED login attempts per 15 minutes. Successful logins don't count, so a real
 // user who typed their password right isn't punished for earlier typos.
 export const loginLimiter = rateLimit({

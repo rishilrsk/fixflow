@@ -17,7 +17,9 @@ import { deviceName, formatDateTime } from '../utils/format.js';
 
 export default function JobDetailPage() {
   const { id } = useParams();
-  const { data, error, setData } = useApi(`/jobs/${id}`);
+  const { data, error, setData } = useApi(`/jobs/${id}`, {
+    liveRefresh: (event) => event.type === 'job' && event.jobId === id, // someone else changed THIS job
+  });
 
   if (error) return <PageError error={error} notFoundText="This job" />;
   if (!data) return <PageLoading />;

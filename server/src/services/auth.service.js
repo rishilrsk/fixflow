@@ -89,6 +89,15 @@ export async function getCurrentUser(userId) {
 }
 
 /**
+ * "Log out of all devices": every login token issued until now stops working,
+ * including the one on the device that asked (D-176). Use after a lost phone or
+ * anything suspicious.
+ */
+export async function revokeAllSessions(userId) {
+  await User.updateOne({ _id: userId }, { sessionsRevokedAt: new Date() });
+}
+
+/**
  * A logged-in user changes their own password (also how a technician replaces
  * the owner-given temporary one).
  */

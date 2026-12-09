@@ -28,7 +28,7 @@ export default function JobsPage() {
   const q = (searchParams.get('q') ?? '').trim();
   // URLSearchParams encodes the search text safely ("&", spaces, "#"...).
   const query = new URLSearchParams(q ? { q, page: String(page) } : { view, page: String(page) });
-  const { data, error, loading } = useApi(`/jobs?${query}`);
+  const { data, error, loading } = useApi(`/jobs?${query}`, { liveRefresh: (event) => event.type === 'job' });
 
   // Changing page keeps the tab (or search); changing tab (a link below) starts at page 1.
   const goTo = (nextPage) => {

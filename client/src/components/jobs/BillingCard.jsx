@@ -25,7 +25,12 @@ export function BillingCard({ job, billing, canWork, onChanged }) {
   const { estimate } = job;
 
   async function removePayment(payment) {
-    if (!window.confirm(`Delete the ${formatRupees(payment.amount)} payment? Use this only for a mistake.`)) return;
+    if (
+      !window.confirm(
+        `Delete the ${formatRupees(payment.amount)} payment? Use this only for a mistake. It stays in the list, crossed out, with your name.`
+      )
+    )
+      return;
     setError('');
     try {
       onChanged(await deletePaymentRequest(job._id, payment._id));
@@ -69,15 +74,21 @@ export function BillingCard({ job, billing, canWork, onChanged }) {
         <ul className="mt-4 space-y-2 border-t border-ink-100 pt-4">
           {job.payments.map((payment) => (
             <li key={payment._id} className="flex items-start justify-between gap-3 text-sm">
-              <div className="min-w-0">
-                <p>
+              {/* Phase 7 audit trail: a deleted payment stays, crossed out, with who and when (D-179). */}
+              <div className={`min-w-0 ${payment.deletedAt ? 'text-ink-500' : ''}`}>
+                <p className={payment.deletedAt ? 'line-through' : ''}>
                   <strong>{formatRupees(payment.amount)}</strong> by {PAYMENT_METHOD_LABELS[payment.method]}
                 </p>
                 <p className="text-xs text-ink-500">
                   {formatDateTime(payment.at)}, recorded by {payment.recordedBy?.name}
                 </p>
+                {payment.deletedAt && (
+                  <p className="text-xs font-bold text-red-700">
+                    Deleted by {payment.deletedBy?.name} on {formatDateTime(payment.deletedAt)}
+                  </p>
+                )}
               </div>
-              {user.role === 'owner' && (
+              {user.role === 'owner' && !payment.deletedAt && (
                 <button
                   type="button"
                   onClick={() => removePayment(payment)}

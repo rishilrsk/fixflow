@@ -17,10 +17,22 @@ import { decideEstimateRequest } from '../api/jobs.js';
 import { toApiError } from '../api/client.js';
 import { Button } from '../components/ui/Button.jsx';
 import { Alert } from '../components/ui/Alert.jsx';
+import { LiveProvider } from '../context/LiveProvider.jsx';
 
+// Phase 7: the page updates by itself when the shop changes this repair. The
+// tracking link earns a live ticket for this one job only (D-177).
 export default function TrackingPage() {
   const { token } = useParams();
-  const { data, error, setData } = useApi(`/track/${token}`);
+  return (
+    <LiveProvider ticketPath={`/track/${token}/live-ticket`}>
+      <TrackingView token={token} />
+    </LiveProvider>
+  );
+}
+
+function TrackingView({ token }) {
+  // Only this job's events reach this page, so any event means "reload".
+  const { data, error, setData } = useApi(`/track/${token}`, { liveRefresh: () => true });
 
   return (
     <div className="min-h-dvh bg-ink-50">

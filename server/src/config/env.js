@@ -23,6 +23,12 @@ if (process.env.NODE_ENV === 'production' && (process.env.ORIGIN_SECRET ?? '').l
   problems.push('ORIGIN_SECRET must be set (at least 32 characters) in production');
 }
 
+// In production the live connection comes straight from the browser to Render
+// (not through Vercel), so the API must know which site is ours (D-178).
+if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_ORIGIN) {
+  problems.push('CLIENT_ORIGIN must be set in production (e.g. https://fixflow-two-lilac.vercel.app)');
+}
+
 if (problems.length > 0) {
   console.error(
     `❌ Invalid configuration:\n   - ${problems.join('\n   - ')}\n` +
@@ -42,4 +48,5 @@ export const config = Object.freeze({
   // One number drives BOTH the token expiry and the cookie lifetime, so they never disagree.
   sessionHours: Number(process.env.SESSION_HOURS) || 24,
   originSecret: process.env.ORIGIN_SECRET, // production only
+  clientOrigin: process.env.CLIENT_ORIGIN, // production only: the web app's address
 });

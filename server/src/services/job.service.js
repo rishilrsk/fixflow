@@ -21,6 +21,7 @@ const JOB_DETAILS = [
   { path: 'statusHistory.changedBy', select: 'name' },
   { path: 'partsUsed.addedBy', select: 'name' },
   { path: 'payments.recordedBy', select: 'name' },
+  { path: 'payments.deletedBy', select: 'name' },
 ];
 
 // Closed jobs can't take parts: the device has left the bench.
@@ -360,15 +361,22 @@ export async function addPayment(shopId, jobId, user, { amount, method }) {
 /**
  * Owner only: delete a payment entered by mistake (requireRole in the route).
  */
-export async function deletePayment(shopId, jobId, paymentId) {
+// Owner only (the route checks). The payment STAYS in the list, marked as deleted
+// by this user at this time: an audit trail, so money can't vanish without a
+// record of who removed it (D-179).
+export async function deletePayment(shopId, jobId, paymentId, userId) {
   const current = await Job.findOne({ _id: jobId, shopId }).select('payments');
   const payment = current?.payments.id(paymentId);
-  if (!payment) throw new AppError('Payment not found', 404);
+  if (!payment || payment.deletedAt) throw new AppError('Payment not found', 404);
 
-  // Same idea as removePart: the payment in the filter → deleted (and subtracted) once.
+  // "Not deleted yet" is IN the filter, so two clicks at once subtract only once.
+  // $elemMatch finds the right payment; "payments.$" updates that same one.
   const job = await Job.findOneAndUpdate(
-    { _id: jobId, shopId, 'payments._id': paymentId },
-    { $pull: { payments: { _id: paymentId } }, $inc: { amountPaid: -payment.amount } },
+    { _id: jobId, shopId, payments: { $elemMatch: { _id: paymentId, deletedAt: null } } },
+    {
+      $set: { 'payments.$.deletedAt': new Date(), 'payments.$.deletedBy': userId },
+      $inc: { amountPaid: -payment.amount },
+    },
     { returnDocument: 'after' }
   ).populate(JOB_DETAILS);
   if (!job) throw new AppError('Payment not found', 404);
